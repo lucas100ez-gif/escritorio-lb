@@ -7,7 +7,9 @@
   if (!CFG) return;
   // Links no formato padrão do Supabase trazem a sessão depois do #; lidos antes que o cliente os consuma.
   const doLink = new URLSearchParams(location.hash.slice(1));
-  const sb = supabase.createClient(CFG.url, CFG.chave);
+  // Cada endereço (admin/ e cliente/) guarda a própria sessão, então dá para usar os dois no mesmo navegador.
+  const PORTA = window.LB_PORTA, chaveSessao = p => 'lb-sessao-' + p;
+  const sb = supabase.createClient(CFG.url, CFG.chave, PORTA ? {auth: {storageKey: chaveSessao(PORTA)}} : {});
   const agora = () => new Date().toISOString();
 
   // ===== Leitura e gravação =====
@@ -151,7 +153,14 @@
       erroLogin('Seu acesso ao portal não está ativo. Fale com a LB.');
       return;
     }
-    const admin = p.perfil === 'admin';
+    const admin = p.perfil === 'admin', certa = admin ? 'admin' : 'cliente';
+    if (PORTA && PORTA !== certa) {
+      // Entrou pelo endereço da outra área: a sessão segue junto para o endereço certo.
+      localStorage.setItem(chaveSessao(certa), localStorage.getItem(chaveSessao(PORTA)));
+      localStorage.removeItem(chaveSessao(PORTA));
+      location.replace('../' + certa + '/');
+      return;
+    }
     S = estadoVazio();
     S.perfil = admin ? 'admin' : 'cliente';
     nomeUsuario = p.nome;
