@@ -263,6 +263,9 @@
           ${b('remover', acesso.confirma === a.id ? 'Confirmar remoção' : 'Remover', a)}
         </div></div>`;
     };
+    // A lista chega do banco depois de a janela abrir: o que já foi digitado não pode sumir no redesenho.
+    const campos = () => [...$('#modal').querySelectorAll('[data-nuvem-form=acesso] input')];
+    const digitado = acesso.aviso ? [] : campos().map(x => x.value), foco = campos().indexOf(document.activeElement);
     abrirModal(`<div class="between"><b>${esc(c.nome)}</b><button class="sec" data-act="fechar">Fechar</button></div>
       <div class="muted">${esc(c.seg)} · ${esc(c.cidade)} · Mensalidade ${BRL(c.mens)} · ${c.status === 'ativo' ? 'Cliente ativo' : 'Cliente inativo'}</div>
       <h3 style="margin:6px 0 0">Gerenciar acesso ao portal</h3>
@@ -274,6 +277,7 @@
         <label>E-mail de acesso <input name="email" type="email" maxlength="254" required></label>
         <div class="row"><button type="submit">Cadastrar e-mail</button></div>
       </form>`);
+    campos().forEach((x, n) => { if (digitado[n]) x.value = digitado[n]; if (n === foco) x.focus(); });
   }
   async function chamarAcesso(corpo) {
     const alvo = acesso;
@@ -307,10 +311,21 @@
     ['Administrador (demonstrativo)', 'Administrador geral'],
     ['Dados desta pré-visualização', 'Dados do escritório'],
     ['Clientes, tarefas, oportunidades e contratos ficam salvos apenas neste navegador. Dados fictícios.', 'Clientes, tarefas, oportunidades e contratos ficam salvos no banco de dados da LB.'],
-    ['Sem autenticação real. Perfis, permissões e histórico de atividades estão no backend em desenvolvimento.', 'Login individual por e-mail e senha. Cada cliente acessa somente os dados da própria empresa.']
+    ['Sem autenticação real. Perfis, permissões e histórico de atividades estão no backend em desenvolvimento.', 'Login individual por e-mail e senha. Cada cliente acessa somente os dados da própria empresa.'],
+    ['Exportação não está disponível nesta pré-visualização.', 'A exportação ainda não está disponível.'],
+    ['Nenhuma inteligência artificial está conectada. Status, consumo e custos abaixo são campos de demonstração.', 'Nenhuma inteligência artificial está conectada ainda.'],
+    ['(fluxo demonstrativo)', '(fluxo planejado)'],
+    ['e não são feitas por esta pré-visualização.', 'e ainda não foram configuradas.'],
+    ['Assinaturas aqui são registros manuais demonstrativos, não assinaturas eletrônicas.', 'Assinaturas aqui são registros manuais, não assinaturas eletrônicas.'],
+    ['Nenhum contrato emitido nesta prévia.', 'Nenhum contrato emitido ainda.'],
+    ['Dados fixos do contratado (nome, documento, endereço e Pix) ficam na área protegida da aplicação definitiva e não aparecem nesta prévia pública.', 'Os dados do contratado (nome, documento, endereço e Pix) ainda não foram cadastrados e saem como [protegido] no contrato.'],
+    ['Download em PDF não está disponível nesta prévia. A emissão', 'A emissão']
   ];
-  const vConfigBase = VIEWS.config;
-  VIEWS.config = () => semDemo.reduce((h, [a, b]) => h.replace(a, b), vConfigBase()).replace(/<div class="row"[^>]*><button class="sec" data-act="restaurar">.*?<\/button><\/div>/, '');
+  for (const k of Object.keys(VIEWS)) {
+    const base = VIEWS[k];
+    VIEWS[k] = () => semDemo.reduce((h, [a, b]) => h.replaceAll(a, b), base()).replace(/<div class="row"[^>]*><button class="sec" data-act="restaurar">.*?<\/button><\/div>/, '');
+  }
+  $('#zi-painel .zi-tag').textContent = 'Respostas automáticas com os dados cadastrados';
 
   // ===== Eventos: chegam aqui antes do painel =====
   const falhou = e => { console.error(e); if (S.sessao) avisar('Não foi possível concluir. Tente novamente.'); else { avisoLogin(''); erroLogin('Não foi possível conectar. Tente novamente.'); } };

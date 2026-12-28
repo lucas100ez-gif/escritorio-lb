@@ -7,7 +7,7 @@
 <title>Administração LB</title>
 <script>window.LB_PORTA = 'admin';</script>
 <link rel="icon" type="image/png" href="../assets/logo-lb.png">
-<meta name="claude:search" content="Plataforma de gestão e estratégia em tráfego pago, em português, com identidade da LB (Lucas Barros). Tem duas entradas separadas: a administração, com Jornal da LB e todos os clientes, e a área do cliente, com campanhas, criativos, público e leads, financeiro, CRM, contratos, agenda, tarefas e assistente. Dados fictícios, sem integrações reais. Visual azul-marinho com prata, modo claro e escuro.">
+<meta name="claude:search" content="Plataforma de gestão e estratégia em tráfego pago, em português, com identidade da LB (Lucas Barros). Tem duas entradas separadas: a administração, com Jornal da LB e todos os clientes, e a área do cliente, com campanhas, criativos, público e leads, financeiro, CRM, contratos, agenda, tarefas e assistente. Visual azul-marinho com prata, modo claro e escuro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -313,14 +313,11 @@ const IC = {
 };
 const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
 
+// Com Supabase configurado o painel trabalha só com dados reais: o que ainda não tem fonte aparece como "sem dados", nunca estimado.
+const REAL = !!window.LB_CONFIG;
+// Os trechos entre demo:inicio e demo:fim são fictícios e montar-site.mjs os esvazia no site publicado.
 // ===== Dados demonstrativos (fictícios) =====
-const CLIENTES = [
-  {id:'vista', nome:'Residencial Vista Verde', seg:'Imobiliária de alto padrão', cidade:'Teresina-PI', cor:'#1f4e79', mens:2800, orc:3500, status:'ativo', inad:false},
-  {id:'auto', nome:'Auto Prime Veículos', seg:'Loja de veículos', cidade:'Timon-MA', cor:'#7a2e2e', mens:1900, orc:2200, status:'ativo', inad:true},
-  {id:'vita', nome:'Farmácia Vita Manipulação', seg:'Farmácia de manipulação', cidade:'Teresina-PI', cor:'#2f6b4f', mens:1500, orc:1800, status:'ativo', inad:false},
-  {id:'navalha', nome:'Barbearia Navalha Fina', seg:'Barbearia e salão', cidade:'Timon-MA', cor:'#4a4a4a', mens:900, orc:900, status:'ativo', inad:false},
-  {id:'bem', nome:'Clínica Bem Viver', seg:'Clínica de saúde', cidade:'Floriano-PI', cor:'#2a6f8f', mens:2200, orc:2600, status:'ativo', inad:true}
-];
+const CLIENTES = [];
 const CAMPANHAS = ['Captação de leads', 'Tráfego para perfil', 'Mensagens no WhatsApp', 'Visitas ao site', 'Reconhecimento da marca'];
 // Objetivo de cada campanha (mesmo índice de CAMPANHAS). Resultado principal e custo por resultado mudam conforme o objetivo.
 const OBJETIVOS = [
@@ -333,13 +330,7 @@ const OBJETIVOS = [
 const CAMP_OBJ = ['conversao', 'perfil', 'mensagens', 'trafego', 'reconhecimento'];
 const objDe = i => OBJETIVOS.find(o => o.id === CAMP_OBJ[i]);
 // Criativos demonstrativos coerentes com cada segmento (um por campanha)
-const CRIATIVOS = {
-  vista: [{nome:'Imóvel em destaque', formato:'Imagem'}, {nome:'Tour virtual do empreendimento', formato:'Vídeo'}, {nome:'Carrossel de plantas', formato:'Carrossel'}],
-  auto: [{nome:'Veículo da semana', formato:'Imagem'}, {nome:'Test drive em vídeo', formato:'Vídeo'}, {nome:'Carrossel de condições', formato:'Carrossel'}],
-  vita: [{nome:'Orientação ao paciente', formato:'Imagem'}, {nome:'Bastidores da manipulação', formato:'Vídeo'}, {nome:'Dúvidas frequentes', formato:'Carrossel'}],
-  navalha: [{nome:'Corte da semana', formato:'Imagem'}, {nome:'Transformação em Reels', formato:'Vídeo'}, {nome:'Tabela de serviços', formato:'Carrossel'}],
-  bem: [{nome:'Check-up preventivo', formato:'Imagem'}, {nome:'Profissional explica o exame', formato:'Vídeo'}, {nome:'Especialidades atendidas', formato:'Carrossel'}]
-};
+const CRIATIVOS = {};
 const ETAPAS = ['Novo contato','Diagnóstico','Reunião agendada','Proposta enviada','Negociação','Contrato fechado','Onboarding','Cliente ativo','Oportunidade perdida'];
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const SEGMENTOS = ['Imobiliária de alto padrão','Loja de veículos','Farmácia de manipulação','Barbearia e salão','Clínica de saúde','Outro'];
@@ -363,30 +354,11 @@ function seedState() {
     sessao:false, perfil:'admin', perfilCli:'', chats:{}, area:'gestao', cli:'vista', aba:'visao', periodo:'7', campanha:'todas', apres:false, recolhido:false, tema:'',
     visao:'cards', busca:'', filtroStatus:'todos', filtroTarefa:'todas', chat:[], confirmaRestaurar:false, zi:false,
     clientes: CLIENTES.map(c => ({...c})),
-    solic: [{id:uid(), cli:'vista', t:'Reagendar a reunião de quinta-feira', st:'Em análise'}, {id:uid(), cli:'vista', t:'Novo criativo com foto do empreendimento', st:'Aguardando produção'}],
-    tarefas: [
-      {id:uid(), t:'Revisar relatório semanal da Residencial Vista Verde', cli:'Residencial Vista Verde', resp:'Lucas', pri:'alta', prazo:hojeISO(-2), feita:false, origem:'Reunião'},
-      {id:uid(), t:'Enviar aviso de atraso à Auto Prime Veículos', cli:'Auto Prime Veículos', resp:'Equipe', pri:'alta', prazo:hojeISO(0), feita:false, origem:'Alerta'},
-      {id:uid(), t:'Preparar briefing da campanha de Páscoa', cli:'Farmácia Vita Manipulação', resp:'Lucas', pri:'média', prazo:hojeISO(5), feita:false, origem:'Planejamento'},
-      {id:uid(), t:'Atualizar cadastro da Barbearia Navalha Fina', cli:'Barbearia Navalha Fina', resp:'Equipe', pri:'baixa', prazo:hojeISO(9), feita:true, origem:'Manual'}
-    ],
-    opps: [
-      {id:uid(), nome:'Expansão de lançamentos', cli:'Residencial Vista Verde', valor:2800, etapa:'Proposta enviada'},
-      {id:uid(), nome:'Campanha de sazonalidade', cli:'Auto Prime Veículos', valor:1900, etapa:'Negociação'},
-      {id:uid(), nome:'Captação de pacientes', cli:'Clínica Bem Viver', valor:2200, etapa:'Diagnóstico'},
-      {id:uid(), nome:'Tráfego para perfil', cli:'Barbearia Navalha Fina', valor:900, etapa:'Novo contato'},
-      {id:uid(), nome:'Receitas e pedidos', cli:'Farmácia Vita Manipulação', valor:1500, etapa:'Reunião agendada'},
-      {id:uid(), nome:'Imobiliária de médio padrão', cli:'Prospect fictício', valor:2400, etapa:'Oportunidade perdida'}
-    ],
-    contratos: [
-      {id:uid(), cli:'Residencial Vista Verde', modelo:'Gestão de tráfego pago', status:'Ativo', inicio:hojeISO(-200), fim:hojeISO(25), valor:2800},
-      {id:uid(), cli:'Auto Prime Veículos', modelo:'Gestão de tráfego pago', status:'Em elaboração', inicio:hojeISO(3), fim:hojeISO(368), valor:1900},
-      {id:uid(), cli:'Clínica Bem Viver', modelo:'Gestão e estratégia', status:'Ativo', inicio:hojeISO(-90), fim:hojeISO(275), valor:2200}
-    ],
-    reunioes: [
-      {id:uid(), data:hojeISO(1), hora:'10:00', cli:'Residencial Vista Verde', pauta:'Resultados do mês e plano do próximo'},
-      {id:uid(), data:hojeISO(4), hora:'15:30', cli:'Clínica Bem Viver', pauta:'Revisão de criativos'}
-    ]
+    solic: [],
+    tarefas: [],
+    opps: [],
+    contratos: [],
+    reunioes: []
   };
 }
 let S;
@@ -475,16 +447,20 @@ function rotulosDias(n) {
 }
 // Classificação: verde, amarelo, vermelho ou cinza (dados insuficientes)
 function classifica(c) {
+  if (REAL) return c.inad ? {k:'warn', t:'Atenção', ord:1} : {k:'neu', t:'Dados insuficientes', ord:3};
   const m = met(c, 'todas');
   if (m.leads < 5) return {k:'neu', t:'Dados insuficientes', ord:3};
   if (m.cpl > 75) return {k:'bad', t:'Muita atenção', ord:0};
   if (c.inad || m.cpl > 60) return {k:'warn', t:'Atenção', ord:1};
   return {k:'ok', t:'Saudável', ord:2};
 }
+const situacao = c => c.inad ? 'Em atraso' : REAL ? 'Sem atraso registrado' : 'Em dia';
+const semFonte = REAL ? '<span class="muted">sem dados ainda</span>' : '';
 const ativos = () => S.clientes.filter(c => c.status === 'ativo');
 function financeiro() {
   const prevista = ativos().reduce((s, c) => s + c.mens, 0);
   const pendente = ativos().filter(c => c.inad).reduce((s, c) => s + c.mens, 0);
+  if (REAL) return {prevista, pendente, inadimplencia: prevista ? pendente / prevista * 100 : 0};
   const recebida = prevista - pendente;
   const despesas = Math.round(prevista * 0.42), custoIA = 1280, lucro = recebida - despesas - custoIA;
   return {prevista, pendente, recebida, inadimplencia: prevista ? pendente / prevista * 100 : 0, despesas, custoIA, lucro, margem: recebida ? lucro / recebida * 100 : 0};
@@ -553,8 +529,8 @@ function renderNav(atual) {
 // ===== Jornal (central de comando) =====
 function vJornal() {
   const f = financeiro(), u = urgencias();
-  const invTotal = ativos().reduce((s, c) => s + met(c, 'todas').inv, 0);
-  const leads = ativos().reduce((s, c) => s + met(c, 'todas').leads, 0);
+  const invTotal = REAL ? null : ativos().reduce((s, c) => s + met(c, 'todas').inv, 0);
+  const leads = REAL ? null : ativos().reduce((s, c) => s + met(c, 'todas').leads, 0);
   const pend = S.tarefas.filter(t => !t.feita).length;
   const h = new Date().getHours();
   const sau = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -563,17 +539,17 @@ function vJornal() {
   ativos().forEach(c => contagem[classifica(c).k]++);
   const filtroSaude = S.saude || 'todos';
   const cards = [...ativos()].filter(c => filtroSaude === 'todos' || classifica(c).k === filtroSaude).sort((a, b) => classifica(a).ord - classifica(b).ord).map(c => {
-    const cl = classifica(c), m = met(c, 'todas');
+    const cl = classifica(c), m = REAL ? null : met(c, 'todas');
     return `<div class="card" style="border-top:3px solid ${c.cor}">
       <div class="between"><b>${esc(c.nome)}</b><span class="pill ${cl.k}">${cl.t}</span></div>
       <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>
       <div class="kpis" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">
-        <div class="kpi"><span>Investimento</span><b style="font-size:16px">${BRL(m.inv)}</b></div>
-        <div class="kpi"><span>CPL</span><b style="font-size:16px">${DEC(m.cpl)}</b></div>
-        <div class="kpi"><span>Leads</span><b style="font-size:16px">${NUM(m.leads)}</b></div>
-        <div class="kpi"><span>Saldo de mídia (demo)</span><b style="font-size:16px">${BRL(m.saldo)}</b></div>
+        <div class="kpi"><span>Investimento</span><b style="font-size:16px">${REAL ? '—' : BRL(m.inv)}</b></div>
+        <div class="kpi"><span>CPL</span><b style="font-size:16px">${REAL ? '—' : DEC(m.cpl)}</b></div>
+        <div class="kpi"><span>Leads</span><b style="font-size:16px">${REAL ? '—' : NUM(m.leads)}</b></div>
+        <div class="kpi"><span>Saldo de mídia${REAL ? '' : ' (demo)'}</span><b style="font-size:16px">${REAL ? '—' : BRL(m.saldo)}</b></div>
       </div>
-      <div class="muted" style="margin-top:6px">Campanhas ativas: 3 · Situação: ${c.inad ? '<span style="color:var(--warn)">mensalidade em atraso</span>' : 'mensalidade em dia'}</div>
+      <div class="muted" style="margin-top:6px">${REAL ? 'Campanhas: sem dados ainda' : 'Campanhas ativas: 3'} · Situação: ${c.inad ? '<span style="color:var(--warn)">mensalidade em atraso</span>' : REAL ? 'sem atraso registrado' : 'mensalidade em dia'}</div>
       <div style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área do cliente</button></div>
     </div>`; }).join('');
   const urgentes = [
@@ -583,12 +559,12 @@ function vJornal() {
     ...u.venc.map(c => ({t:`Contrato vence em ${diffDias(c.fim, hojeISO())} dias: ${c.cli}`, go:'contratos'})),
     ...u.prox.map(r => ({t:`Reunião em ${dataBR(r.data)} às ${r.hora}: ${r.cli}`, go:'agenda'}))
   ];
-  const otim = ativos().filter(c => classifica(c).ord <= 1).map(c => {
+  const otim = REAL ? '' : ativos().filter(c => classifica(c).ord <= 1).map(c => {
     const m = met(c, 'todas');
     return `<li><b>${esc(c.nome)}</b>: CPL de ${DEC(m.cpl)}. Revisar o criativo com menor CTR antes de aumentar o orçamento.</li>`; }).join('');
   return `
   <div class="between">
-    <div><h2 style="font-size:22px">${sau}, Lucas.</h2><div class="muted" style="text-transform:capitalize">${data} · Dados fictícios</div></div>
+    <div><h2 style="font-size:22px">${sau}, Lucas.</h2><div class="muted" style="text-transform:capitalize">${data}${REAL ? '' : ' · Dados fictícios'}</div></div>
     <div class="legend" aria-label="Filtrar clientes por saúde">
       ${[['ok','Saudável'],['warn','Atenção'],['bad','Muita atenção'],['neu','Dados insuficientes']].map(([k, t]) => `<button class="sec pill ${k}" style="background:var(--card)" data-act="saude" data-v="${k}" aria-pressed="${filtroSaude===k}">${t}<b>${contagem[k]}</b></button>`).join('')}
       ${filtroSaude !== 'todos' ? '<button class="ghost" data-act="saude" data-v="todos">Limpar filtro</button>' : ''}
@@ -600,26 +576,26 @@ function vJornal() {
   </div>
   <div class="kpis">
     <div class="card kpi"><span>Clientes ativos</span><b>${ativos().length}</b></div>
-    <div class="card kpi"><span>Investimento em mídia (período)</span><b>${BRL(invTotal)}</b></div>
+    <div class="card kpi"><span>Investimento em mídia (período)</span><b>${REAL ? '—' : BRL(invTotal)}</b>${semFonte}</div>
     <div class="card kpi"><span>Receita prevista</span><b>${BRL(f.prevista)}</b></div>
-    <div class="card kpi"><span>Receita recebida</span><b>${BRL(f.recebida)}</b></div>
+    <div class="card kpi"><span>Receita recebida</span><b>${REAL ? '—' : BRL(f.recebida)}</b>${semFonte}</div>
     <div class="card kpi"><span>Pagamentos pendentes</span><b>${BRL(f.pendente)}</b></div>
-    <div class="card kpi"><span>Campanhas ativas</span><b>${ativos().length * 3}</b></div>
-    <div class="card kpi"><span>Leads no período</span><b>${NUM(leads)}</b></div>
+    <div class="card kpi"><span>Campanhas ativas</span><b>${REAL ? '—' : ativos().length * 3}</b>${semFonte}</div>
+    <div class="card kpi"><span>Leads no período</span><b>${REAL ? '—' : NUM(leads)}</b>${semFonte}</div>
     <div class="card kpi"><span>Tarefas pendentes</span><b>${pend}</b></div>
   </div>
   <div><div class="sec-title" style="margin-bottom:10px"><h3>Saúde dos clientes</h3><span class="muted">Ordenado por urgência</span></div>
-    <div class="grid2">${cards}</div></div>
+    <div class="grid2">${cards || (REAL ? `<div class="card muted">${ativos().length ? 'Nenhum cliente com este filtro.' : 'Nenhum cliente cadastrado ainda. Cadastre o primeiro na Central de clientes.'}</div>` : '')}</div></div>
   <div class="grid2">
     <div class="card"><h3>Reuniões próximas</h3>${u.prox.length ? u.prox.map(r => `<div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${dataBR(r.data)} às ${r.hora} · ${esc(r.cli)}</span><a href="#agenda">Abrir</a></div>`).join('') : '<div class="muted">Nenhuma reunião nos próximos dois dias.</div>'}</div>
     <div class="card"><h3>Tarefas prioritárias</h3>${S.tarefas.filter(t => !t.feita).sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 4).map(t => `<div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(t.t)}</span><span class="muted num">${dataBR(t.prazo)}</span></div>`).join('') || '<div class="muted">Sem tarefas pendentes.</div>'}</div>
-    <div class="card"><h3>Oportunidades de otimização</h3>${otim ? `<ul style="margin:0;padding-left:18px">${otim}</ul>` : '<div class="muted">Nenhuma oportunidade identificada.</div>'}<div class="muted" style="margin-top:6px">Sugestões geradas a partir dos dados fictícios.</div></div>
-    <div class="card"><h3>Briefing diário da IA <span class="demo">simulado</span></h3>
-      <div class="muted">Resumo demonstrativo. Nenhuma inteligência artificial real está conectada.</div>
+    <div class="card"><h3>Oportunidades de otimização</h3>${otim ? `<ul style="margin:0;padding-left:18px">${otim}</ul>` : `<div class="muted">${REAL ? 'Sem dados de campanha ainda. As sugestões dependem da conta de anúncios conectada.' : 'Nenhuma oportunidade identificada.'}</div>`}${REAL ? '' : '<div class="muted" style="margin-top:6px">Sugestões geradas a partir dos dados fictícios.</div>'}</div>
+    <div class="card">${REAL ? '<h3>Briefing diário</h3><div class="muted">Montado com as tarefas e mensalidades cadastradas.</div>' : `<h3>Briefing diário da IA <span class="demo">simulado</span></h3>
+      <div class="muted">Resumo demonstrativo. Nenhuma inteligência artificial real está conectada.</div>`}
       <ol style="padding-left:18px;margin:8px 0 0">
         <li>${u.atras.length ? 'Resolver ' + u.atras.length + ' tarefa(s) atrasada(s).' : 'Nenhuma tarefa atrasada.'}</li>
         <li>${f.pendente ? 'Cobrar ' + BRL(f.pendente) + ' em mensalidades pendentes.' : 'Sem mensalidades pendentes.'}</li>
-        <li>Acompanhar o CPL dos clientes com classificação de atenção.</li>
+        ${REAL ? '' : '<li>Acompanhar o CPL dos clientes com classificação de atenção.</li>'}
       </ol>
     </div>
   </div>`;
@@ -644,28 +620,45 @@ const botaoAcesso = c => window.LB_CONFIG ? ` <button class="sec" data-nuvem="ac
 function listaClientes() {
   const q = S.busca.toLowerCase();
   const lista = S.clientes.filter(c => (S.filtroStatus === 'todos' || c.status === S.filtroStatus) && (!q || c.nome.toLowerCase().includes(q) || c.seg.toLowerCase().includes(q)));
-  if (!lista.length) return '<div class="card muted">Nenhum cliente encontrado com este filtro.</div>';
+  if (!lista.length) return `<div class="card muted">${REAL && !S.clientes.length ? 'Nenhum cliente cadastrado ainda. Use o botão "+ Novo cliente" para começar.' : 'Nenhum cliente encontrado com este filtro.'}</div>`;
   if (S.visao === 'tabela') return `<div class="card" style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Segmento</th><th>Cidade</th><th>Saúde</th><th>Mensalidade</th><th>Financeiro</th><th></th></tr></thead><tbody>
-    ${lista.map(c => { const cl = classifica(c); return `<tr><td>${esc(c.nome)}</td><td>${esc(c.seg)}</td><td>${esc(c.cidade)}</td><td><span class="pill ${cl.k}">${cl.t}</span></td><td class="num">${BRL(c.mens)}</td><td>${c.inad?'<span class="pill warn">Em atraso</span>':'<span class="pill ok">Em dia</span>'}</td><td><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir</button>${botaoAcesso(c)}</td></tr>`; }).join('')}
+    ${lista.map(c => { const cl = classifica(c); return `<tr><td>${esc(c.nome)}</td><td>${esc(c.seg)}</td><td>${esc(c.cidade)}</td><td><span class="pill ${cl.k}">${cl.t}</span></td><td class="num">${BRL(c.mens)}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td><td><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir</button>${botaoAcesso(c)}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   return `<div class="grid2">${lista.map(c => { const cl = classifica(c); return `
     <div class="card" style="border-left:4px solid ${c.cor}">
       <div class="between"><b>${esc(c.nome)}</b><span class="pill ${cl.k}">${cl.t}</span></div>
       <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>
-      <div class="num" style="margin-top:6px">Mensalidade ${BRL(c.mens)} · ${c.inad?'<span style="color:var(--warn)">em atraso</span>':'em dia'}</div>
+      <div class="num" style="margin-top:6px">Mensalidade ${BRL(c.mens)} · ${c.inad?'<span style="color:var(--warn)">em atraso</span>':REAL?'sem atraso registrado':'em dia'}</div>
       <div class="row" style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área individual</button>${botaoAcesso(c)}</div>
     </div>`; }).join('')}</div>`;
 }
 
 // ===== Área do cliente (portal próprio, sem dados internos da LB) =====
+// Abas que dependem da conta de anúncios ou de conteúdo ainda não registrado: mesma estrutura, sem número nem texto inventado.
+function semDadosCliente(aba, c) {
+  const vazio = (t, txt) => `<div class="card"><h3>${t}</h3><div class="muted">${txt}</div></div>`;
+  const anuncios = 'Sem dados ainda. Os números aparecem aqui quando a conta de anúncios for conectada.';
+  if (aba === 'visao') return `<div class="kpis">${['Investimento','Alcance único','Mensagens','Leads','Custo por lead','CTR'].map(t => `<div class="card kpi"><span>${t}</span><b>—</b><span class="muted">sem dados ainda</span></div>`).join('')}</div>
+    <div style="margin-top:14px">${vazio('Resultados por objetivo de campanha', anuncios)}</div>
+    <div class="grid2" style="margin-top:14px">${vazio('Investimento por dia', anuncios)}${vazio('O que esses números significam', 'A explicação aparece quando houver resultados no período.')}</div>`;
+  if (aba === 'planejamento') return `<div class="card"><h3>Planejamento de ${esc(new Date().toLocaleDateString('pt-BR', {month:'long'}))}</h3>
+      <table><thead><tr><th>Meta</th><th>Planejado</th><th>Realizado</th></tr></thead><tbody>
+      <tr><td>Investimento</td><td class="num">${c.orc ? BRL(c.orc) : 'Não definido'}</td><td class="muted">Sem dados ainda</td></tr>
+      <tr><td>Leads</td><td class="muted">Não definido</td><td class="muted">Sem dados ainda</td></tr></tbody></table></div>`;
+  return {campanhas: () => vazio('Campanhas', anuncios), criativos: () => vazio('Saúde dos criativos', anuncios), publico: () => vazio('Raio X do público', anuncios),
+    leads: () => vazio('Qualificação de leads', 'Sem dados ainda. Nenhum lead foi registrado.'), mercado: () => vazio('Inteligência de mercado', 'Nenhuma pesquisa registrada ainda.'),
+    estrategia: () => vazio('Estratégia do trimestre', 'Nenhuma estratégia registrada ainda.')}[aba]?.();
+}
 function vCliente() {
   const c = S.clientes.find(x => x.id === S.cli);
   if (!c) return '<div class="card muted">Cliente não encontrado.</div>';
-  const m = met(c), sv = serie(c), labels = rotulosDias(sv.length);
+  const m = REAL ? null : met(c), sv = REAL ? [] : serie(c), labels = rotulosDias(sv.length);
   const abas = PORTAL.map(([id, t]) => [id, t]);
   const aba = S.aba || 'visao';
-  let corpo = '';
-  if (aba === 'visao') {
+  let corpo = REAL ? semDadosCliente(aba, c) : '';
+  if (corpo) {
+    // Sem fonte real para esta aba.
+  } else if (aba === 'visao') {
     const a = met(c, S.campanha, true);
     const linhasObj = OBJETIVOS.map(o => ({o, x: metObjetivo(c, o), y: metObjetivo(c, o, true)})).filter(l => l.x);
     const totObj = linhasObj.reduce((s, l) => s + l.x.inv, 0);
@@ -773,7 +766,7 @@ function vCliente() {
     corpo = `<div class="card"><h3>Reuniões</h3>${rs.length ? rs.map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="num">${dataBR(r.data)} às ${r.hora}</b><div class="muted">${esc(r.pauta)}</div></div>`).join('') : '<div class="muted">Nenhuma reunião agendada.</div>'}</div>`;
   } else if (aba === 'financeiro') {
     corpo = `<div class="card"><h3>Sua mensalidade</h3><div class="kpi"><span>Valor mensal</span><b>${BRL(c.mens)}</b></div>
-      <div style="margin-top:8px">${c.inad ? '<span class="pill warn">Em atraso</span>' : '<span class="pill ok">Em dia</span>'}</div>
+      <div style="margin-top:8px"><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></div>
       <div class="muted" style="margin-top:8px">Mostramos apenas os dados da sua conta.</div></div>`;
   } else if (aba === 'solicitacoes') {
     const sol = S.solic.filter(x => x.cli === c.id);
@@ -797,10 +790,10 @@ function vCliente() {
   ${ehCliente() || S.apres ? '' : `<div class="info">Você está na área de <b>${esc(c.nome)}</b> como administrador. Esta parte é compartilhada: só você e este cliente têm acesso.</div>`}
   <div class="cli-head" style="--cc:${c.cor}">
     <div class="mono">${esc(c.nome.split(' ').slice(0,2).map(p => p[0]).join('').toUpperCase())}</div>
-    <div style="flex:1;min-width:220px"><div style="font-size:18px;font-weight:600">${esc(c.nome)}</div><div class="muted">${esc(c.seg)} · ${esc(c.cidade)} · <span class="demo" style="color:#d3deec;border-color:#d3deec">logo demonstrativa</span></div></div>
+    <div style="flex:1;min-width:220px"><div style="font-size:18px;font-weight:600">${esc(c.nome)}</div><div class="muted">${esc(c.seg)} · ${esc(c.cidade)}${REAL ? '' : ' · <span class="demo" style="color:#d3deec;border-color:#d3deec">logo demonstrativa</span>'}</div></div>
     <div class="row">
       <label style="color:#d3deec">Período <select data-chg="periodo">${[['hoje','Hoje'],['ontem','Ontem'],['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']].map(([v,t]) => `<option value="${v}" ${S.periodo===v?'selected':''}>${t}</option>`).join('')}</select></label>
-      <label style="color:#d3deec">Campanha <select data-chg="campanha"><option value="todas" ${S.campanha==='todas'?'selected':''}>Todas</option>${OBJETIVOS.map(o => `<optgroup label="${esc(o.nome)}">${CAMPANHAS.map((n, i) => CAMP_OBJ[i] !== o.id ? '' : `<option value="${i}" ${S.campanha===String(i)?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label style="color:#d3deec">Campanha <select data-chg="campanha"><option value="todas" ${S.campanha==='todas'?'selected':''}>Todas</option>${REAL ? '' : OBJETIVOS.map(o => `<optgroup label="${esc(o.nome)}">${CAMPANHAS.map((n, i) => CAMP_OBJ[i] !== o.id ? '' : `<option value="${i}" ${S.campanha===String(i)?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
     </div>
   </div>
   <div class="tabs" role="tablist">${abas.map(([id, t]) => `<button role="tab" aria-selected="${aba===id}" class="${aba===id?'on':''}" data-act="aba" data-v="${id}">${t}</button>`).join('')}</div>
@@ -810,28 +803,29 @@ function vCliente() {
 // ===== Demais módulos de gestão =====
 function vFinanceiro() {
   const f = financeiro(), meses = prox6();
+  const semDesp = '<div class="muted">Sem dados ainda. Depende do cadastro de despesas.</div>';
   const rec = meses.map(() => f.prevista), desp = meses.map(() => f.despesas), lucro = meses.map(() => f.lucro);
   const tot = f.prevista || 1;
   return `
   <div class="kpis">
     <div class="card kpi"><span>Receita prevista</span><b>${BRL(f.prevista)}</b></div>
-    <div class="card kpi"><span>Receita recebida</span><b>${BRL(f.recebida)}</b></div>
+    <div class="card kpi"><span>Receita recebida</span><b>${REAL ? '—' : BRL(f.recebida)}</b>${semFonte}</div>
     <div class="card kpi"><span>Receita pendente</span><b>${BRL(f.pendente)}</b></div>
     <div class="card kpi"><span>Inadimplência</span><b>${PCT(f.inadimplencia)}</b></div>
-    <div class="card kpi"><span>Despesas (estimativa)</span><b>${BRL(f.despesas)}</b></div>
-    <div class="card kpi"><span>Custos com IA</span><b>${BRL(f.custoIA)}</b></div>
-    <div class="card kpi"><span>Lucro operacional</span><b>${BRL(f.lucro)}</b></div>
-    <div class="card kpi"><span>Margem de contribuição</span><b>${PCT(f.margem)}</b></div>
+    <div class="card kpi"><span>Despesas${REAL ? '' : ' (estimativa)'}</span><b>${REAL ? '—' : BRL(f.despesas)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Custos com IA</span><b>${REAL ? '—' : BRL(f.custoIA)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Lucro operacional</span><b>${REAL ? '—' : BRL(f.lucro)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Margem de contribuição</span><b>${REAL ? '—' : PCT(f.margem)}</b>${semFonte}</div>
   </div>
   <div class="grid2">
-    <div class="card"><h3>Receita versus despesas (próximos 6 meses)</h3>${barras(rec, meses, '#467BB4')}<div class="muted">Despesas estimadas em 42% da receita prevista.</div></div>
-    <div class="card"><h3>Projeção de lucro mensal</h3>${barras(lucro.map(v => Math.max(v, 0)), meses, '#23804e')}</div>
+    <div class="card"><h3>${REAL ? 'Receita prevista' : 'Receita versus despesas'} (próximos 6 meses)</h3>${REAL && !f.prevista ? '' : barras(rec, meses, '#467BB4')}<div class="muted">${!REAL ? 'Despesas estimadas em 42% da receita prevista.' : f.prevista ? 'Soma das mensalidades dos clientes ativos hoje.' : 'Sem mensalidades cadastradas ainda.'}</div></div>
+    <div class="card"><h3>Projeção de lucro mensal</h3>${REAL ? semDesp : barras(lucro.map(v => Math.max(v, 0)), meses, '#23804e')}</div>
   </div>
   <div class="card" style="overflow-x:auto"><h3>Distribuição de receita por cliente</h3>
     <table><thead><tr><th>Cliente</th><th>Mensalidade</th><th>Participação</th><th>Situação</th></tr></thead><tbody>
-    ${ativos().map(c => `<tr><td>${esc(c.nome)}</td><td class="num">${BRL(c.mens)}</td><td class="num">${PCT(c.mens / tot * 100)}</td><td>${c.inad?'<span class="pill warn">Em atraso</span>':'<span class="pill ok">Em dia</span>'}</td></tr>`).join('')}
+    ${ativos().map(c => `<tr><td>${esc(c.nome)}</td><td class="num">${BRL(c.mens)}</td><td class="num">${PCT(c.mens / tot * 100)}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td></tr>`).join('')}
     </tbody></table></div>
-  <div class="row"><button data-act="simular-pagamento">Simular registro de pagamento</button><span class="muted">Simulação local. Nenhum pagamento real é registrado.</span></div>`;
+  ${REAL ? '' : '<div class="row"><button data-act="simular-pagamento">Simular registro de pagamento</button><span class="muted">Simulação local. Nenhum pagamento real é registrado.</span></div>'}`;
 }
 function vCrm() {
   const ganhos = S.opps.filter(o => o.etapa === 'Contrato fechado' || o.etapa === 'Cliente ativo');
@@ -848,7 +842,7 @@ function vCrm() {
   <form class="card row" data-form="add-opp">
     <label>Nome da oportunidade <input name="nome" required></label>
     <label>Cliente ou prospect <input name="cli"></label>
-    <label>Valor mensal (R$) <input name="valor" type="number" min="0" step="10" required></label>
+    <label>Valor mensal (R$) <input name="valor" type="number" min="0" step="${REAL ? '0.01' : '10'}" required></label>
     <button type="submit">Criar oportunidade</button>
   </form>
   <div class="kanban">
@@ -933,7 +927,7 @@ function vConfig() {
 /* ===== Central de contratos: gerador a partir do modelo oficial =====
    Dados do contratado (Lucas Barros) ficam na área protegida da aplicação definitiva. Não há dado pessoal real aqui. */
 const CONTRATADO_PROTEGIDO = {nome:'[contratado: dados na área protegida]', nacionalidade:'[protegido]', estadoCivil:'[protegido]', profissao:'prestador de serviços de gestão de tráfego pago', cpf:'[protegido]', endereco:'[protegido]', email:'[protegido]', telefone:'[protegido]', pix:'[protegido]'};
-const DRAFT_PADRAO = {cliId:'', tipo:'CNPJ', razao:'', doc:'', representante:'', endereco:'', numero:'', complemento:'', bairro:'', cep:'', cidade:'Teresina', uf:'PI', email:'', telefone:'', valorMensal:1590, prazoMeses:3, inicio:'2026-10-06', diaVenc:6, primeiroPag:'2026-10-06', formaPag:'Pix', comarca:'Teresina – PI', cidadeEmissao:'Teresina – PI'};
+const DRAFT_PADRAO = {cliId:'', tipo:'CNPJ', razao:'', doc:'', representante:'', endereco:'', numero:'', complemento:'', bairro:'', cep:'', cidade:'Teresina', uf:'PI', email:'', telefone:'', ...(REAL ? {valorMensal:'', prazoMeses:'', inicio:'', diaVenc:'', primeiroPag:''} : {valorMensal:1590, prazoMeses:3, inicio:'2026-10-06', diaVenc:6, primeiroPag:'2026-10-06'}), formaPag:'Pix', comarca:'Teresina – PI', cidadeEmissao:'Teresina – PI'};
 const MESES_EXT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const UN_EXT = ['','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
 const DZ_EXT = ['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
@@ -955,6 +949,8 @@ function hojeBrasilia() { return new Intl.DateTimeFormat('en-CA', {timeZone: 'Am
 const fmt2 = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function contratanteDe(c) {
   const [cid, uf] = c.cidade.split('-');
+  // Trocar de cliente limpa os campos do anterior; o que não está no cadastro fica em branco para preencher.
+  if (REAL) return {cliId: c.id, razao: c.nome, doc: '', representante: '', endereco: '', numero: '', complemento: '', bairro: '', cep: '', cidade: cid.trim().replace(/^—$/, ''), uf: (uf || '').trim(), email: '', telefone: '', valorMensal: c.mens || ''};
   return {cliId: c.id, razao: c.nome + ' LTDA (dados fictícios)', tipo: 'CNPJ', doc: '00.000.000/0001-00', representante: 'Representante fictício', endereco: 'Rua Exemplo', numero: '100', complemento: '', bairro: 'Centro', cep: '00000-000', cidade: cid.trim(), uf: (uf || '').trim(), email: 'contato@exemplo.invalid', telefone: '(00) 00000-0000'};
 }
 function faltantes(d) {
@@ -1101,12 +1097,12 @@ function editorDoc() {
       ${campo('formaPag', 'Forma de pagamento')}
       ${campo('comarca', 'Comarca (foro)')}
       ${campo('cidadeEmissao', 'Cidade de emissão')}
-      <div class="info">Valor total: <b class="num">R$ ${fmt2(total)}</b> (${porExtenso(total)})<br>Término calculado: <b>${fim === '—' ? '—' : dataBRh(fim)}</b></div>
+      <div id="doc-estado" style="display:grid;gap:12px"><div class="info">Valor total: <b class="num">R$ ${fmt2(total)}</b> (${porExtenso(total)})<br>Término calculado: <b>${fim === '—' ? '—' : dataBRh(fim)}</b></div>
       ${d.tipo === 'CPF' ? '<div class="banner">A cláusula 1ª menciona pessoa jurídica. Para CPF, a redação precisa de revisão jurídica antes da emissão.</div>' : ''}
       ${String(d.formaPag).toLowerCase() !== 'pix' && d.formaPag ? '<div class="banner">Forma de pagamento diferente de Pix: a cláusula 4.2 é redigida para Pix e precisa de revisão.</div>' : ''}
       ${f.length ? `<div class="banner" role="alert">Campos obrigatórios pendentes: ${f.join(', ')}.</div>` : '<div class="info">Todos os campos obrigatórios estão preenchidos.</div>'}
       <div class="row"><button data-act="doc-emitir" ${f.length ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>Emitir contrato</button>${DL ? `<button class="sec" data-act="doc-pdf-rascunho" ${f.length ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>Baixar PDF da prévia</button>` : ''}<button class="sec" data-act="doc-voltar">Cancelar</button></div>
-      <div class="muted">Download em PDF não está disponível nesta prévia. A emissão registra o documento no histórico.</div>
+      <div class="muted">Download em PDF não está disponível nesta prévia. A emissão registra o documento no histórico.</div></div>
     </div>
     <div><div class="between" style="margin-bottom:8px"><b>Pré-visualização</b><span class="demo">versão completa</span></div>
       <div class="doc" id="doc-out">${docHTML(d, hojeBrasilia())}</div></div>
@@ -1324,20 +1320,20 @@ const SUG_CLIENTE = [['Campanhas','Como estão minhas campanhas?'],['Leads','Com
 function chatAtual() { const k = S.perfil + '|' + (S.area === 'cliente' ? S.cli : 'lb'); return S.chats[k] = S.chats[k] || []; }
 function renderChat() {
   const ch = $('#chat'), chat = chatAtual();
-  ch.innerHTML = chat.length ? chat.map(m => `<div class="bub ${m.de==='eu'?'me':'zi'}">${esc(m.t)}</div>`).join('') : '<div class="muted">Faça uma pergunta ou escolha uma sugestão. As respostas são simuladas.</div>';
+  ch.innerHTML = chat.length ? chat.map(m => `<div class="bub ${m.de==='eu'?'me':'zi'}">${esc(m.t)}</div>`).join('') : `<div class="muted">Faça uma pergunta ou escolha uma sugestão.${REAL ? '' : ' As respostas são simuladas.'}</div>`;
   ch.scrollTop = ch.scrollHeight;
 }
 function fechar() { $('#modal').innerHTML = ''; }
 function abrirModal(html) { $('#modal').innerHTML = `<div class="modal" id="fundo"><div role="dialog" aria-modal="true" aria-label="Janela">${html}</div></div>`; }
 function novoClienteModal() {
   abrirModal(`<div class="between"><b>Novo cliente</b><button class="sec" data-act="fechar">Fechar</button></div>
-  <div class="muted">Cadastro simplificado. O onboarding completo de sete etapas está no backend em desenvolvimento.</div>
+  ${REAL ? '' : '<div class="muted">Cadastro simplificado. O onboarding completo de sete etapas está no backend em desenvolvimento.</div>'}
   <form data-form="novo-cli" style="display:grid;gap:10px">
     <label>Nome fantasia <input name="nome" required></label>
-    <label>Segmento <select name="seg">${SEGMENTOS.map(s => `<option>${s}</option>`).join('')}</select></label>
+    <label>Segmento <select name="seg"${REAL ? ' required' : ''}>${REAL ? '<option value="">Selecione</option>' : ''}${SEGMENTOS.map(s => `<option>${s}</option>`).join('')}</select></label>
     <label>Cidade <input name="cidade" placeholder="Cidade-UF"></label>
-    <label>Mensalidade (R$) <input name="mens" type="number" min="0" step="10" value="1500"></label>
-    <label>Orçamento de mídia mensal (R$) <input name="orc" type="number" min="0" step="10" value="2000"></label>
+    <label>Mensalidade (R$) <input name="mens" type="number" min="0" ${REAL ? 'step="0.01" required' : 'step="10" value="1500"'}></label>
+    <label>Orçamento de mídia mensal (R$) <input name="orc" type="number" min="0" ${REAL ? 'step="0.01"' : 'step="10" value="2000"'}></label>
     <div class="row"><button type="submit">Salvar cliente</button><button type="button" class="sec" data-act="fechar">Cancelar</button></div>
   </form>`);
 }
@@ -1348,12 +1344,14 @@ function previewContrato(id) {
 }
 function enviarZiri(texto) {
   const t = (texto || '').trim(); if (!t) return;
-  const chat = chatAtual(); chat.push({de:'eu', t}); chat.push({de:'zi', t: S.area === 'cliente' ? respostaZiriCliente(t) : respostaZiri(t)}); save(); renderChat();
+  const chat = chatAtual(); chat.push({de:'eu', t}); chat.push({de:'zi', t: (S.area === 'cliente' ? respostaZiriCliente(t) : respostaZiri(t)).replace(REAL ? 'Resposta simulada. ' : '', '')}); save(); renderChat();
 }
 // Na área do cliente o Zirí só enxerga a conta aberta: nada de outros clientes, tarefas internas ou gestão da LB.
+const SEM_ANUNCIOS = 'Ainda não há dados de campanha. Eles aparecem quando a conta de anúncios for conectada.';
 function respostaZiriCliente(q) {
   const t = q.toLowerCase(), c = S.clientes.find(x => x.id === S.cli); if (!c) return 'Conta não encontrada.';
-  const m = met(c, 'todas');
+  const m = REAL ? null : met(c, 'todas');
+  if (REAL && /campanh|investimento|gasto|lead|qualific/.test(t)) return SEM_ANUNCIOS;
   if (/reuni|resumo/.test(t)) { const r = S.reunioes.filter(x => x.cli === c.nome && diffDias(x.data, hojeISO()) >= 0).sort((a, b) => a.data.localeCompare(b.data))[0]; return r ? `Resposta simulada. Próxima reunião: ${dataBR(r.data)} às ${r.hora}. Pauta: ${r.pauta}.` : 'Resposta simulada. Nenhuma reunião agendada.'; }
   if (/lead|qualific/.test(t)) return `Resposta simulada. No período selecionado: ${NUM(m.leads)} leads, com custo médio de ${DEC(m.cpl)}.`;
   if (/campanh|investimento|gasto/.test(t)) return `Resposta simulada. No período selecionado: investimento de ${BRL(m.inv)}, ${NUM(m.leads)} leads e ${NUM(m.msg)} conversas iniciadas.`;
@@ -1361,12 +1359,13 @@ function respostaZiriCliente(q) {
 }
 function respostaZiri(q) {
   const t = q.toLowerCase(), ats = ativos();
+  if (REAL && /campanh|investimento|gasto|criativ|lead|qualific/.test(t)) return SEM_ANUNCIOS;
   if (/campanh|investimento|gasto/.test(t)) return 'Resposta simulada. ' + ats.map(c => { const m = met(c, 'todas'); return `${c.nome}: investimento ${BRL(m.inv)}, custo por lead ${DEC(m.cpl)}`; }).join('\n');
   if (/aten|pior|problema|precisa/.test(t)) { const r = ats.filter(c => classifica(c).ord <= 1).map(c => `${c.nome} (${classifica(c).t})`); return 'Resposta simulada. ' + (r.length ? 'Pedem atenção:\n' + r.join('\n') : 'Nenhum cliente pede atenção agora.'); }
   if (/criativ/.test(t)) return 'Resposta simulada. Os dados de criativos ainda não são calculados nesta pré-visualização.';
   if (/lead|qualific/.test(t)) return 'Resposta simulada. A qualificação atual é uma estimativa de cerca de 58% dos leads avaliados. Priorize formulários com pergunta de orçamento e região.';
   if (/priorid|hoje|tarefa/.test(t)) { const p = S.tarefas.filter(x => !x.feita).sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 3); return 'Resposta simulada. ' + (p.length ? 'Prioridades:\n' + p.map(x => `• ${x.t} (prazo ${dataBR(x.prazo)})`).join('\n') : 'Nenhuma tarefa pendente.'); }
-  if (/reuni|resumo/.test(t)) { const r = [...S.reunioes].sort((a, b) => a.data.localeCompare(b.data))[0]; return r ? `Resposta simulada. Próxima reunião: ${r.cli} em ${dataBR(r.data)} às ${r.hora}. Pauta: ${r.pauta}.` : 'Nenhuma reunião cadastrada.'; }
+  if (/reuni|resumo/.test(t)) { const r = S.reunioes.filter(x => !REAL || diffDias(x.data, hojeISO()) >= 0).sort((a, b) => a.data.localeCompare(b.data))[0]; return r ? `Resposta simulada. Próxima reunião: ${r.cli} em ${dataBR(r.data)} às ${r.hora}. Pauta: ${r.pauta}.` : 'Nenhuma reunião cadastrada.'; }
   return 'Resposta simulada. Posso falar sobre campanhas, clientes que pedem atenção, leads, prioridades e reuniões.';
 }
 
@@ -1421,7 +1420,7 @@ document.addEventListener('click', e => {
       }
       S.docEdit = null; S.docDraft = null; save(); render(); break;
     }
-    case 'doc-assinar': { const doc = S.docs.find(x => x.id === id); if (doc) doc.assinatura = {data: hojeBrasilia(), tipo: 'Registro manual demonstrativo'}; save(); render(); break; }
+    case 'doc-assinar': { const doc = S.docs.find(x => x.id === id); if (doc) doc.assinatura = {data: hojeBrasilia(), tipo: REAL ? 'Registro manual' : 'Registro manual demonstrativo'}; save(); render(); break; }
     case 'doc-renovar': {
       const doc = S.docs.find(x => x.id === id); if (!doc) break;
       const ult = doc.versoes[doc.versoes.length - 1].dados;
@@ -1468,9 +1467,12 @@ document.addEventListener('input', e => {
   S.docDraft[k] = numericos.includes(k) ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value;
   save();
   const out = document.getElementById('doc-out'); if (out) out.innerHTML = docHTML(S.docDraft, hojeBrasilia());
+  // Atualiza total, pendências e botões sem redesenhar o formulário: redesenhar no meio do preenchimento apagava o campo seguinte.
+  const est = document.getElementById('doc-estado'), novo = document.createElement('div');
+  if (est) { novo.innerHTML = editorDoc(); est.innerHTML = novo.querySelector('#doc-estado').innerHTML; }
 });
 document.addEventListener('change', e => {
-  const k = e.target.dataset.doc; if (!k) return;
+  const k = e.target.dataset.doc; if (k !== 'cli' && k !== 'tipo') return;
   if (!S.docDraft) S.docDraft = {...DRAFT_PADRAO};
   if (k === 'cli') { const c = S.clientes.find(x => x.id === e.target.value); S.docDraft = c ? {...S.docDraft, ...contratanteDe(c)} : {...S.docDraft, cliId: ''}; }
   if (k === 'tipo') S.docDraft.tipo = e.target.value;
