@@ -110,7 +110,7 @@
       avisar(e.code === '23505' ? 'Não foi salvo: já existe um registro com este nome ou número.' : 'A última alteração não foi salva. Confira sua conexão e tente de novo.');
     }).finally(() => { pendentes--; });
   }
-  const PREFS = ['tema', 'recolhido', 'periodo', 'visao'];
+  const PREFS = ['tema', 'recolhido', 'periodo', 'visao', 'iaZiri'];
   save = function () {
     // Neste aparelho ficam só preferências de tela; dados de clientes, nunca.
     try { localStorage.setItem('lb-prefs', JSON.stringify(Object.fromEntries(PREFS.map(k => [k, S[k]])))); } catch (e) {}
@@ -172,10 +172,11 @@
     if (!admin) location.hash = '#cliente';
     else if (location.hash === '#cliente' || !location.hash) location.hash = '#jornal';
     render();
+    if (admin) carregarIAs();
   }
   function encerrarTela() {
     const cliente = ehCliente();
-    S = estadoVazio(); fotografar(); porApp.clear(); porBanco.clear(); nomeUsuario = '';
+    S = estadoVazio(); ias = null; iaErro = false; fotografar(); porApp.clear(); porBanco.clear(); nomeUsuario = '';
     fechar(); $('#view').innerHTML = ''; $('#nav').innerHTML = ''; $('#chat').innerHTML = ''; $('#titulo').textContent = ''; $('#sub').textContent = ''; $('#prof-txt').innerHTML = '';
     location.hash = cliente ? '#cliente' : '#jornal';
     render();
@@ -325,7 +326,88 @@
     const base = VIEWS[k];
     VIEWS[k] = () => semDemo.reduce((h, [a, b]) => h.replaceAll(a, b), base()).replace(/<div class="row"[^>]*><button class="sec" data-act="restaurar">.*?<\/button><\/div>/, '');
   }
-  $('#zi-painel .zi-tag').textContent = 'Respostas automáticas com os dados cadastrados';
+  // ===== Inteligências artificiais (só na administração) =====
+  // As chaves ficam no servidor (função "ia"). Sem nenhuma chave, o Zirí segue com as respostas automáticas.
+  const IA = {
+    chatgpt: {n: 'ChatGPT', conta: 'https://platform.openai.com/api-keys', integ: 'OpenAI'},
+    claude: {n: 'Claude', conta: 'https://platform.claude.com/settings/keys', integ: 'Anthropic'},
+    muse: {n: 'Muse', conta: 'https://dev.meta.ai/'},
+    gemini: {n: 'Gemini', conta: 'https://aistudio.google.com/apikey', integ: 'Gemini'},
+    antigravity: {n: 'Google Antigravity', conta: 'https://aistudio.google.com/apikey'}
+  };
+  let ias = null, iaErro = false; // resposta de "situacao": {gasto, limite, ias: [...]}
+  const infoIA = id => ias?.ias.find(x => x.id === id);
+  const iaAtual = () => infoIA(S.iaZiri)?.chave ? S.iaZiri : ['claude', 'chatgpt', 'gemini', 'muse'].find(id => infoIA(id)?.chave) || '';
+  const US = v => 'US$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  async function chamarIA(corpo) {
+    const {data, error} = await sb.functions.invoke('ia', {body: corpo});
+    if (error) throw new Error((await error.context?.json?.().catch(() => null))?.erro || 'Não foi possível falar com a IA agora. Tente novamente.');
+    return data;
+  }
+  async function carregarIAs() {
+    const sessao = S;
+    try { const r = await chamarIA({acao: 'situacao'}); if (S !== sessao) return; ias = r; iaErro = false; } catch (e) { if (S !== sessao) return; iaErro = true; }
+    if (location.hash === '#ia' || location.hash === '#integracoes') render(); else marcarIA();
+  }
+  function marcarIA() {
+    const tag = $('#zi-painel .zi-tag'), id = S.perfil === 'admin' ? iaAtual() : '';
+    if (!id) { tag.textContent = 'Respostas automáticas com os dados cadastrados'; return; }
+    tag.innerHTML = `<label>Responde com <select data-nuvem-ia>${Object.keys(IA).filter(k => infoIA(k)?.chave).map(k => `<option value="${k}" ${k === id ? 'selected' : ''}>${IA[k].n}</option>`).join('')}</select></label>`;
+  }
+  const enviarZiriBase = enviarZiri;
+  enviarZiri = function (texto) {
+    const id = S.perfil === 'admin' ? iaAtual() : '';
+    if (!id) return enviarZiriBase(texto);
+    const t = (texto || '').trim(), chat = chatAtual(), sessao = S;
+    if (!t || chat.some(m => m.espera)) return;
+    chat.push({de: 'eu', t: t.slice(0, 8000)});
+    const mensagens = chat.filter(m => !m.erro).map(m => ({de: m.de, t: m.t}));
+    const r = {de: 'zi', ia: IA[id].n, espera: true, t: id === 'antigravity' ? 'Trabalhando no pedido. Pode levar alguns minutos; deixe esta página aberta.' : 'Pensando…'};
+    chat.push(r); renderChat(); travarZiri();
+    (async () => {
+      let d = await chamarIA({acao: 'perguntar', ia: id, mensagens, empresa: S.area === 'cliente' ? idEmpresa(S.cli) : null});
+      for (let n = 0, pedido = d.id; d.andamento; n++) {
+        if (S !== sessao) return;
+        if (n >= 120) throw new Error('O pedido passou de 10 minutos. Tente dividi-lo em partes menores.');
+        await new Promise(ok => setTimeout(ok, CFG.esperaIA || 5000));
+        d = await chamarIA({acao: 'consultar', id: pedido});
+      }
+      r.t = d.texto;
+    })().catch(e => { r.t = e.message; r.erro = true; }).finally(() => {
+      r.espera = false;
+      if (S !== sessao) return;
+      renderChat(); travarZiri(); carregarIAs();
+    });
+  };
+  function travarZiri() {
+    const espera = chatAtual().some(m => m.espera);
+    $('#zi-painel form').querySelectorAll('input,button').forEach(x => { x.disabled = espera; });
+  }
+  function vIAReal() {
+    const algum = ias.ias.some(x => x.chave);
+    return `<div class="${algum ? 'info' : 'banner'}">${algum ? 'As IAs conectadas respondem pelo Zirí, só na administração. O portal dos clientes continua com as respostas automáticas.' : 'Nenhuma IA conectada ainda. Cada uma precisa de uma chave de API da sua conta no fornecedor.'}</div>
+    <div class="grid2">${IAS.map(i => {
+      const id = Object.keys(IA).find(k => IA[k].n === i.n), x = infoIA(id), st = !x.chave ? ['neu', 'Não conectada'] : x.testada ? ['ok', 'Conectada'] : ['warn', 'Pronta para testar'];
+      return `<div class="card" data-ia="${id}"><div class="between"><b>${i.n}</b><span class="pill ${st[0]}">${st[1]}</span></div>
+      <div class="muted">${i.f}</div>
+      <div class="muted" style="margin-top:8px">Neste mês: ${x.perguntas} ${x.perguntas === 1 ? 'pergunta' : 'perguntas'} · ${US(x.custo)} (estimativa)</div>
+      <div class="muted">${id === 'antigravity' ? 'Usa a mesma chave do Gemini. Recebe só a sua pergunta, sem os dados do escritório.' : 'Modelo: ' + esc(x.modelo)}</div>
+      <div class="row" style="margin-top:10px">${x.chave ? `<button class="sec" data-nuvem="ia" data-v="${id}">Conversar</button>` : `<a href="${IA[id].conta}" target="_blank" rel="noopener">Abrir a página de chaves</a>`}</div></div>`;
+    }).join('')}</div>
+    <div class="card"><h3>Gasto do mês</h3><div class="between"><span>${US(ias.gasto)} de ${US(ias.limite)}</span><span class="pill ${ias.gasto >= ias.limite ? 'bad' : 'neu'}">${ias.gasto >= ias.limite ? 'Limite atingido' : 'Dentro do limite'}</span></div>
+      <div class="muted" style="margin-top:8px">Ao chegar no limite, as IAs param até o mês seguinte. O valor é uma estimativa pelos preços de tabela; a cobrança é feita por cada fornecedor.</div></div>
+    <div class="card"><h3>O que é enviado para a IA</h3><div class="muted">A pergunta, a conversa aberta e os cadastros do escritório: clientes, mensalidades, reuniões, tarefas, solicitações e oportunidades. Contratos, documentos, e-mails e senhas não são enviados. O escritório não grava as conversas.</div></div>`;
+  }
+  const vIABase = VIEWS.ia, vIntegBase = VIEWS.integracoes;
+  VIEWS.ia = () => ias ? vIAReal() : (iaErro ? '' : '<div class="muted">Consultando as IAs…</div>') + vIABase();
+  VIEWS.integracoes = () => {
+    if (!ias?.ias.some(x => x.chave)) return vIntegBase();
+    return Object.entries(IA).reduce((h, [id, i]) => i.integ && infoIA(id).chave ? h.replace(`<td>${i.integ}</td><td><span class="pill neu">Não conectada</span></td><td class="muted">Nunca</td><td class="muted">Nenhuma concedida</td>`, `<td>${i.integ}</td><td><span class="pill ${infoIA(id).testada ? 'ok">Conectada' : 'warn">Pronta para testar'}</span></td><td class="muted">Sob demanda</td><td class="muted">Leitura dos cadastros, a cada pergunta</td>`) : h, vIntegBase())
+      .replace('Nenhuma integração está conectada. Conexões reais exigem', 'As IAs são ligadas na Central de IAs. As outras integrações ainda não estão conectadas: exigem');
+  };
+  const renderComIA = render;
+  render = function () { renderComIA(); if (S.sessao) { marcarIA(); travarZiri(); } };
+  document.addEventListener('change', e => { if (e.target.matches('[data-nuvem-ia]')) { S.iaZiri = e.target.value; save(); } });
 
   // ===== Eventos: chegam aqui antes do painel =====
   const falhou = e => { console.error(e); if (S.sessao) avisar('Não foi possível concluir. Tente novamente.'); else { avisoLogin(''); erroLogin('Não foi possível conectar. Tente novamente.'); } };
@@ -334,7 +416,8 @@
     const n = e.target.closest('[data-nuvem]');
     if (n) {
       e.stopImmediatePropagation();
-      if (n.dataset.nuvem === 'acesso') abrirAcesso(n.dataset.v).catch(falhou);
+      if (n.dataset.nuvem === 'ia') { S.iaZiri = n.dataset.v; S.zi = true; save(); render(); $('#zi-painel form input').focus(); }
+      else if (n.dataset.nuvem === 'acesso') abrirAcesso(n.dataset.v).catch(falhou);
       else if (n.dataset.acao === 'remover' && acesso.confirma !== n.dataset.id) { acesso.confirma = n.dataset.id; desenharAcesso(); }
       else chamarAcesso({acao: n.dataset.acao, id: n.dataset.id}).catch(falhou);
       return;

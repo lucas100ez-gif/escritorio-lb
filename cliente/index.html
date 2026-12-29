@@ -1320,7 +1320,7 @@ const SUG_CLIENTE = [['Campanhas','Como estão minhas campanhas?'],['Leads','Com
 function chatAtual() { const k = S.perfil + '|' + (S.area === 'cliente' ? S.cli : 'lb'); return S.chats[k] = S.chats[k] || []; }
 function renderChat() {
   const ch = $('#chat'), chat = chatAtual();
-  ch.innerHTML = chat.length ? chat.map(m => `<div class="bub ${m.de==='eu'?'me':'zi'}">${esc(m.t)}</div>`).join('') : `<div class="muted">Faça uma pergunta ou escolha uma sugestão.${REAL ? '' : ' As respostas são simuladas.'}</div>`;
+  ch.innerHTML = chat.length ? chat.map(m => `<div class="bub ${m.de==='eu'?'me':'zi'}">${m.ia ? `<div class="zi-tag">${esc(m.ia)}</div>` : ''}${esc(m.t)}</div>`).join('') : `<div class="muted">Faça uma pergunta ou escolha uma sugestão.${REAL ? '' : ' As respostas são simuladas.'}</div>`;
   ch.scrollTop = ch.scrollHeight;
 }
 function fechar() { $('#modal').innerHTML = ''; }
