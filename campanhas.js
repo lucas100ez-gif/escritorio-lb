@@ -167,11 +167,12 @@
   function vContas() {
     const x = buscar('contas', {acao: 'contas'}), d = x.d, t = '<h3>Meta Ads: conta de anúncios de cada cliente</h3>';
     if (!d) return `<div class="card">${t}<div class="muted">${x.erro ? esc(x.erro) : 'Consultando a Meta…'}</div>${x.erro ? '<div class="row" style="margin-top:10px"><button class="sec" data-campanhas="contas">Tentar de novo</button></div>' : ''}</div>`;
-    if (!d.ligada) return `<div class="card">${t}<div class="muted">Falta o código de acesso da Meta, só de leitura. Ele fica guardado no Supabase, no segredo META_ADS_TOKEN, e nunca aparece no site.</div></div>`;
+    if (!d.ligada) return `<div class="card">${t}<div class="muted">Falta o código de acesso da Meta, só de leitura. Ele fica guardado no Supabase, em um segredo por cliente com nome começado por Meta_, e nunca aparece no site.</div></div>`;
     const de = new Map(d.vinculos.map(v => [v.client_id, v])), dona = new Map(d.vinculos.map(v => [v.conta_id, v.client_id]));
     return `<div class="card" style="overflow-x:auto">${t}<div class="muted">Escolha a conta de cada cliente. Ele passa a ver no portal os números dessa conta, e só dela.</div>
       ${aviso ? `<div class="info" role="status" style="margin-top:10px">${esc(aviso)}</div>` : ''}${x.erro ? `<div class="banner" role="alert" style="margin-top:10px">${esc(x.erro)}</div>` : ''}
-      ${!d.contas.length ? '<div class="muted" style="margin-top:10px">O usuário do sistema ainda não tem nenhuma conta de anúncios atribuída na Meta.</div>' : ''}
+      ${(d.falhas || []).map(f => `<div class="banner" role="alert" style="margin-top:10px">${esc(f)}</div>`).join('')}
+      ${!d.contas.length && !d.falhas?.length ? '<div class="muted" style="margin-top:10px">O usuário do sistema ainda não tem nenhuma conta de anúncios atribuída na Meta.</div>' : ''}
       <table style="margin-top:10px"><thead><tr><th>Cliente</th><th>Conta de anúncios</th></tr></thead><tbody>${ativos().map(c => {
         const u = idEmpresa(c.id), v = de.get(u), some = v && !d.contas.some(q => q.id === v.conta_id);
         return `<tr><td>${esc(c.nome)}</td><td><select data-campanhas-conta="${esc(c.id)}" aria-label="Conta de anúncios de ${esc(c.nome)}"><option value="">Nenhuma</option>${some ? `<option value="${esc(v.conta_id)}" selected>${esc(v.nome)} (sem acesso)</option>` : ''}${d.contas.map(q => {
