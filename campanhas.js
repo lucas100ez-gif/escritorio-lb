@@ -66,13 +66,16 @@
   }
   function vVisao(c, d, x) {
     const sel = escolhida(d), m = sel ? sel.atual : d.total, a = sel ? sel.anterior : d.totalAnterior, gs = grupos(d);
-    const cpl = q => q.leads ? q.inv / q.leads : null, cpm = q => q.msg ? q.inv / q.msg : null;
+    // O custo usa só o dinheiro das campanhas daquele objetivo: dividir tudo pelos leads daria um número enganoso.
+    const custoDe = (tipo, q) => sel ? (sel.tipo === tipo ? custo(sel[q].inv, sel[q].res, tipo) : null) : gs.find(g => g.tipo === tipo)?.[q].custo ?? null;
+    const alvo = custoDe('conversao', 'atual') == null && custoDe('mensagens', 'atual') != null ? 'mensagens' : 'conversao';
+    const nomeCusto = alvo === 'mensagens' ? 'Custo por conversa' : 'Custo por lead';
     const k = (t, v, va, melhor, f, vazio) => `<div class="card kpi"><span>${t}</span><b>${v == null ? '—' : f(v)}</b>${v == null ? `<span class="muted">${vazio}</span>` : htmlVar(v, va, melhor)}</div>`;
     const porDia = d.dias.map(q => sel ? q.inv[sel.id] || 0 : Object.values(q.inv).reduce((s, v) => s + v, 0));
     const tot = d.campanhas.reduce((s, q) => s + q.atual.inv, 0);
     return rodape(d, x) + `<div class="kpis">
       ${k('Investimento', m.inv, a.inv, 'neutro', BRL)}${k('Alcance único', m.alc, a.alc, 'sobe', NUM)}${k('Mensagens', m.msg, a.msg, 'sobe', NUM)}
-      ${k('Leads', m.leads, a.leads, 'sobe', NUM)}${k('Custo por lead', cpl(m), cpl(a), 'desce', DEC, 'sem leads no período')}${k('CTR do link', ctr(m), ctr(a), 'sobe', PCT, 'sem impressões no período')}
+      ${k('Leads', m.leads, a.leads, 'sobe', NUM)}${k(nomeCusto, custoDe(alvo, 'atual'), custoDe(alvo, 'anterior'), 'desce', DEC, 'sem campanhas de leads com resultado')}${k('CTR do link', ctr(m), ctr(a), 'sobe', PCT, 'sem impressões no período')}
     </div>
     <div class="card" style="margin-top:14px;overflow-x:auto"><h3>Resultados por objetivo de campanha</h3>${!gs.length ? '<div class="muted">Nenhuma campanha com veiculação neste período.</div>' : `
       <table><thead><tr><th>Objetivo</th><th>Campanhas</th><th>Investimento</th><th>Resultado principal</th><th>Variação do resultado</th><th>Custo por resultado</th><th>Variação do custo</th></tr></thead><tbody>
@@ -86,13 +89,13 @@
       <div class="card"><h3>O que esses números significam</h3>${!m.imp ? '<div class="muted">Nenhum anúncio foi exibido neste período.</div>' : `<ul style="margin:0;padding-left:18px">
         <li>Foram investidos <b>${BRL(m.inv)}</b>, com <b>${NUM(m.imp)}</b> impressões para cerca de <b>${NUM(m.alc)}</b> pessoas.</li>
         ${freq(m) ? `<li>Em média, cada pessoa viu os anúncios <b>${freq(m).toFixed(1).replace('.', ',')}</b> vezes.</li>` : ''}
-        ${m.leads ? `<li>Cada lead custou em média <b>${DEC(cpl(m))}</b>.</li>` : ''}${m.msg ? `<li>Cada conversa iniciada custou em média <b>${DEC(cpm(m))}</b>.</li>` : ''}</ul>`}
+        ${custoDe('conversao', 'atual') != null ? `<li>Nas campanhas de leads, cada lead custou em média <b>${DEC(custoDe('conversao', 'atual'))}</b>.</li>` : ''}${custoDe('mensagens', 'atual') != null ? `<li>Nas campanhas de mensagens, cada conversa iniciada custou em média <b>${DEC(custoDe('mensagens', 'atual'))}</b>.</li>` : ''}</ul>`}
         <div class="muted" style="margin-top:8px">Fonte: Meta (Facebook e Instagram). A Meta atualiza os números a cada 15 minutos, em média, e pode corrigir os dias mais recentes.</div></div>
     </div>`;
   }
   function vCampanhas(c, d, x) {
     const sel = escolhida(d), l = sel ? [sel] : d.campanhas;
-    return rodape(d, x) + `<div class="card" style="overflow-x:auto"><h3>Campanhas</h3>${!l.length ? '<div class="muted">Nenhuma campanha ativa ou com veiculação neste período.</div>' : `<table><thead><tr><th>Campanha</th><th>Objetivo</th><th>Investimento</th><th>Resultado principal</th><th>Custo por resultado</th><th>Variação do custo</th><th>Situação</th></tr></thead><tbody>
+    return rodape(d, x) + `<div class="card" style="overflow-x:auto"><h3>Campanhas</h3>${!l.length ? '<div class="muted">Nenhuma campanha com veiculação neste período nem no anterior.</div>' : `<table><thead><tr><th>Campanha</th><th>Objetivo</th><th>Investimento</th><th>Resultado principal</th><th>Custo por resultado</th><th>Variação do custo</th><th>Situação</th></tr></thead><tbody>
       ${l.map(q => { const cu = custo(q.atual.inv, q.atual.res, q.tipo); return `<tr><td>${esc(q.nome)}</td><td>${TIPOS[q.tipo].nome}</td><td class="num">${BRL(q.atual.inv)}</td><td class="num">${q.atual.res == null ? 'Indisponível' : NUM(q.atual.res)} <span class="muted">${TIPOS[q.tipo].res}</span></td>
         <td class="num">${cu == null ? '—' : DEC(cu)}${TIPOS[q.tipo].porMil ? ' <span class="muted">por mil</span>' : ''}</td><td>${htmlVar(cu, custo(q.anterior.inv, q.anterior.res, q.tipo), 'desce')}</td><td>${pilula(q.situacao)}</td></tr>`; }).join('')}
       </tbody></table>`}</div>`;
@@ -122,7 +125,7 @@
         <span class="num" style="text-align:right">${NUM(v)} · ${PCT(v / tot * 100)}</span></div>`).join('')}</div>`;
     };
     return rodape(d, x) + `<div class="info">Pessoas alcançadas pelos anúncios no período, em estimativa da Meta. A localização é por estado: a Meta não informa a cidade.</div>
-      <div class="grid2">${bloco('Gênero', d.gender, v => GENERO[v] || v, true)}${bloco('Localização', d.region, v => v === 'Unknown' ? 'Não informado' : v.replace(/ \(state\)$/, ''), true)}</div>${bloco('Faixa etária', d.age, v => v === 'Unknown' ? 'Não informado' : v.replace('-', '–'))}`;
+      <div class="grid2">${bloco('Gênero', d.gender, v => GENERO[v] || v, true)}${bloco('Localização', d.region, v => v === 'Unknown' ? 'Não informado' : v === 'Federal District' ? 'Distrito Federal' : v.replace(/ \(state\)$/, ''), true)}</div>${bloco('Faixa etária', d.age, v => v === 'Unknown' ? 'Não informado' : v.replace('-', '–'))}`;
   }
   function vPlanejamento(c, d) {
     return `<div class="card"><h3>Planejamento de ${esc(new Date().toLocaleDateString('pt-BR', {month: 'long'}))}</h3><table><thead><tr><th>Meta</th><th>Planejado</th><th>Realizado no mês</th></tr></thead><tbody>
@@ -156,7 +159,7 @@
     const q = resumo().d?.itens.find(i => i.empresa === idEmpresa(c.id));
     if (!q) return null;
     if (q.erro) return {erro: q.erro};
-    return {inv: q.semana.inv, leads: q.semana.leads, cpl: q.semana.leads ? q.semana.inv / q.semana.leads : null, saldo: c.orc ? Math.max(0, c.orc - q.mes.inv) : null};
+    return {inv: q.semana.inv, leads: q.semana.leads, cpl: q.semana.cpl ?? null, saldo: c.orc ? Math.max(0, c.orc - q.mes.inv) : null};
   };
   CAMPANHAS_REAIS.total = k => {
     const l = (resumo().d?.itens || []).filter(q => !q.erro && ativos().some(c => idEmpresa(c.id) === q.empresa));
