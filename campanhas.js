@@ -56,7 +56,44 @@
       return {tipo, cs, atual: somar('atual'), anterior: somar('anterior')};
     }).filter(Boolean);
   }
-  const dm = iso => iso.slice(8) + '/' + iso.slice(5, 7), faixa = j => j.since === j.until ? dm(j.since) : dm(j.since) + ' a ' + dm(j.until);
+  const dm = iso => iso.slice(8) + '/' + iso.slice(5, 7), dma = iso => dm(iso) + '/' + iso.slice(0, 4);
+  // O ano só aparece quando o período não é todo deste ano.
+  const faixa = j => { const f = j.since.slice(0, 4) === hojeISO().slice(0, 4) ? dm : dma; return j.since === j.until ? f(j.since) : f(j.since) + ' a ' + f(j.until); };
+
+  // ===== Período personalizado =====
+  let rascunho = null, erroPeriodo = '';
+  const isoDe = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  // Mesmo limite da função: a Meta guarda 37 meses.
+  function inicioDoHistorico() { const h = new Date(), m = new Date(h.getFullYear(), h.getMonth() - 37, 1), fim = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); m.setDate(Math.min(h.getDate(), fim) + 1); return isoDe(m); }
+  CAMPANHAS_REAIS.mesAtual = () => { rascunho = null; erroPeriodo = ''; return hojeISO().slice(0, 8) + '01_' + hojeISO(); };
+  CAMPANHAS_REAIS.calendario = () => {
+    const min = inicioDoHistorico(), max = hojeISO(), [de, ate] = S.periodo.split('_'), v = rascunho || {de, ate}, h = new Date();
+    const corta = (a, b) => (a < min ? min : a) + '_' + (b > max ? max : b);
+    const op = (valor, texto) => `<option value="${valor}" ${valor === S.periodo ? 'selected' : ''}>${texto}</option>`;
+    const meses = Array.from({length: 38}, (_, i) => new Date(h.getFullYear(), h.getMonth() - i, 1)).filter(m => isoDe(new Date(m.getFullYear(), m.getMonth() + 1, 0)) >= min)
+      .map(m => op(corta(isoDe(m), isoDe(new Date(m.getFullYear(), m.getMonth() + 1, 0))), m.toLocaleDateString('pt-BR', {month: 'long'}) + ' de ' + m.getFullYear())).join('');
+    const anos = []; for (let a = h.getFullYear(); a >= Number(min.slice(0, 4)); a--) anos.push(op(corta(a + '-01-01', a + '-12-31'), 'Ano de ' + a + (a + '-01-01' < min ? ` (desde ${dm(min)})` : '')));
+    return `<form class="card" data-campanhas-periodo novalidate style="margin-bottom:14px"><div class="row" style="align-items:flex-end;gap:12px">
+      <label>De <input type="date" name="de" min="${min}" max="${max}" value="${esc(v.de)}" required></label>
+      <label>Até <input type="date" name="ate" min="${min}" max="${max}" value="${esc(v.ate)}" required></label>
+      <button type="submit">Ver período</button>
+      <label>Ou escolha um mês ou ano <select data-campanhas-atalho><option value="">Selecione</option><optgroup label="Meses">${meses}</optgroup><optgroup label="Anos">${anos.join('')}</optgroup></select></label></div>
+      <div data-campanhas-periodo-erro role="alert" style="color:var(--bad);margin-top:8px" ${erroPeriodo ? '' : 'hidden'}>${esc(erroPeriodo)}</div>
+      <div class="muted" style="margin-top:8px">Há números a partir de ${dma(min)}: a Meta guarda os últimos 37 meses.</div></form>`;
+  };
+  function irPara(periodo) { rascunho = null; erroPeriodo = ''; S.periodo = periodo; S.campanha = 'todas'; save(); render(); }
+  document.addEventListener('change', e => {
+    if (e.target.matches('[data-campanhas-atalho]')) { if (e.target.value) irPara(e.target.value); return; }
+    const f = e.target.closest('[data-campanhas-periodo]'); if (f) rascunho = {de: f.elements.de.value, ate: f.elements.ate.value};
+  });
+  document.addEventListener('submit', e => {
+    const f = e.target; if (!f.matches('[data-campanhas-periodo]')) return;
+    e.preventDefault();
+    const de = f.elements.de.value, ate = f.elements.ate.value, min = inicioDoHistorico();
+    const erro = !de || !ate ? 'Preencha as duas datas.' : de > ate ? 'A data de início precisa vir antes da data de fim.' : ate > hojeISO() ? 'A data de fim não pode passar de hoje.' : de < min ? `Essa data é antiga demais. A Meta só guarda os últimos 37 meses: escolha a partir de ${dma(min)}.` : '';
+    // Fica guardado porque a tela pode ser redesenhada quando os números chegam.
+    if (erro) { rascunho = {de, ate}; erroPeriodo = erro; render(); } else irPara(de + '_' + ate);
+  });
 
   // ===== Orçamento, verba e saúde =====
   const POUCA_VERBA = 100;
@@ -130,7 +167,7 @@
   // ===== Abas do cliente =====
   function rodape(d, x) {
     const h = new Date(d.buscadoEm).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
-    return `<div class="between" style="margin:-4px 0 10px"><span class="muted">Período: ${faixa(d.janela.atual)}${S.periodo === 'ontem' ? '' : ', com o dia de hoje ainda em andamento'}. Comparação: ${faixa(d.janela.anterior)}.</span>
+    return `<div class="between" style="margin:-4px 0 10px"><span class="muted">Período: ${faixa(d.janela.atual)}${d.janela.atual.until < hojeISO() ? '' : ', com o dia de hoje ainda em andamento'}. ${d.janela.anterior ? `Comparação: ${faixa(d.janela.anterior)}.` : 'Sem comparação: o período anterior passa do que a Meta guarda.'}</span>
       <span class="muted" data-campanhas-hora>${d.atrasado || x.erro ? 'A Meta não respondeu agora. Números de ' : 'Atualizado em '}${h}${ehCliente() ? '' : ` <button class="sec" data-campanhas="atualizar" ${x.indo ? 'disabled' : ''}>${x.indo ? 'Atualizando…' : 'Atualizar agora'}</button>`}</span></div>`;
   }
   function vVisao(c, d, x) {
@@ -156,7 +193,7 @@
       <tr><td><b>Total</b></td><td class="muted">${d.campanhas.length} ${d.campanhas.length === 1 ? 'campanha' : 'campanhas'}</td><td class="num"><b>${BRL(tot)}</b></td><td class="muted" colspan="4">Resultados de objetivos diferentes não são somados.</td></tr>
       </tbody></table>`}</div>
     <div class="grid2" style="margin-top:14px">
-      <div class="card"><h3>Investimento por dia</h3>${barras(porDia, d.dias.map(q => dm(q.dia)), c.cor, 160, ' R$')}<div class="muted" style="margin-top:6px">Soma dos dias: ${BRL(porDia.reduce((s, v) => s + v, 0))}.</div></div>
+      <div class="card"><h3>Investimento por ${d.porMes ? 'mês' : 'dia'}</h3>${barras(porDia, d.dias.map(q => d.porMes ? q.dia.slice(5, 7) + '/' + q.dia.slice(0, 4) : dm(q.dia)), c.cor, 160, ' R$')}<div class="muted" style="margin-top:6px">Soma dos ${d.porMes ? 'meses' : 'dias'}: ${BRL(porDia.reduce((s, v) => s + v, 0))}.</div></div>
       <div class="card"><h3>O que esses números significam</h3>${!m.imp ? '<div class="muted">Nenhum anúncio foi exibido neste período.</div>' : `<ul style="margin:0;padding-left:18px">
         <li>Foram investidos <b>${BRL(m.inv)}</b>, com <b>${NUM(m.imp)}</b> impressões para cerca de <b>${NUM(m.alc)}</b> pessoas.</li>
         ${freq(m) ? `<li>Em média, cada pessoa viu os anúncios <b>${freq(m).toFixed(1).replace('.', ',')}</b> vezes.</li>` : ''}
@@ -191,6 +228,7 @@
   }
   const GENERO = {female: 'Feminino', male: 'Masculino', unknown: 'Não informado'};
   function vPublico(c, d, x) {
+    if (d.desde) return rodape(d, x) + cartao('Raio X do público', `Este período é antigo demais para esta tela. A Meta só guarda o perfil do público dos últimos 13 meses: escolha uma data a partir de ${dma(d.desde)}. As outras abas mostram este período normalmente.`);
     const bloco = (titulo, lista, nome, porTamanho) => {
       if (!lista) return cartao(titulo, 'A Meta não liberou esta divisão agora.');
       const l = lista.filter(q => q.alc).sort((a, b) => porTamanho ? b.alc - a.alc : a.v.localeCompare(b.v)), tot = l.reduce((s, q) => s + q.alc, 0);
