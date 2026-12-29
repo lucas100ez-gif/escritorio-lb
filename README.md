@@ -1,3 +1,6 @@
-# Escritório Virtual LB (staging)
+# Escritório Virtual LB
 
-Site de testes, sem dados fictícios. A pasta é gerada por `scripts/montar-site.mjs`; não edite direto aqui.
+- `oficial/`: escritório definitivo (`oficial/admin/` e `oficial/cliente/`).
+- Raiz: ambiente de testes (staging).
+
+As duas partes são geradas por `scripts/montar-site.mjs`; não edite direto aqui. A pasta `oficial/` só muda com aprovação do Lucas.

@@ -8,7 +8,7 @@
   // Links no formato padrão do Supabase trazem a sessão depois do #; lidos antes que o cliente os consuma.
   const doLink = new URLSearchParams(location.hash.slice(1));
   // Cada endereço (admin/ e cliente/) guarda a própria sessão, então dá para usar os dois no mesmo navegador.
-  const PORTA = window.LB_PORTA, chaveSessao = p => 'lb-sessao-' + p;
+  const PORTA = window.LB_PORTA, chaveSessao = p => 'lb-sessao-' + (CFG.ambiente === 'producao' ? 'producao-' : '') + p; // staging e produção dividem o domínio
   const sb = supabase.createClient(CFG.url, CFG.chave, PORTA ? {auth: {storageKey: chaveSessao(PORTA)}} : {});
   const agora = () => new Date().toISOString();
 

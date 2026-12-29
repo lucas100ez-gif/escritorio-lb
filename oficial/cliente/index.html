@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Portal do cliente LB</title>
+<script>window.LB_PORTA = 'cliente';</script>
+<link rel="icon" type="image/png" href="../assets/logo-lb.png">
+<meta name="claude:search" content="Plataforma de gestão e estratégia em tráfego pago, em português, com identidade da LB (Lucas Barros). Tem duas entradas separadas: a administração, com Jornal da LB e todos os clientes, e a área do cliente, com campanhas, criativos, público e leads, financeiro, CRM, contratos, agenda, tarefas e assistente. Visual azul-marinho com prata, modo claro e escuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#081426; --navy-2:#142C4E; --metal:#467BB4; --silver:#E5EAF1; --bg:#F8FAFC; --card:#ffffff;
+  --ink:#152033; --mut:#5d6a7d; --line:#e0e6ee; --shadow:0 1px 2px rgba(10,29,56,.06),0 4px 14px rgba(10,29,56,.05);
+  --ok:#23804e; --warn:#a67400; --bad:#b3261e; --neu:#7b8794; --sel:#e8eef6;
+  --r:12px; --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1322; --card:#121c2f; --ink:#e7edf5; --mut:#9aa8bb; --line:#22324c; --sel:#1a2a44; --shadow:none;
+  --navy:#081226; --navy-2:#1a2f52; --ok:#4cc084; --warn:#e0b44a; --bad:#ff7a70; --neu:#8b98aa;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1322; --card:#121c2f; --ink:#e7edf5; --mut:#9aa8bb; --line:#22324c; --sel:#1a2a44; --shadow:none;
+    --navy:#081226; --navy-2:#1a2f52; --ok:#4cc084; --warn:#e0b44a; --bad:#ff7a70; --neu:#8b98aa;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:8px;padding:8px 13px;transition:background .2s,transform .15s}
+button:hover{transform:translateY(-1px)}
+button.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+button.ghost{background:transparent;border-color:transparent;color:var(--ink);padding:6px 8px}
+button.on{background:var(--metal);border-color:var(--metal);color:#fff}
+:focus-visible{outline:2px solid var(--metal);outline-offset:2px}
+input,select,textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+select option{background:var(--card);color:var(--ink)}
+.cli-head select{min-width:170px}
+label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.muted{color:var(--mut);font-size:12.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.kpi span{color:var(--mut);font-size:12px}
+.kpi b{display:block;font-size:21px;margin-top:4px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+h3{font-size:15px;margin-bottom:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.neu{color:var(--neu);border-color:var(--line)}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.var{display:block;font-size:12px;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.var.ok,.kpi .var.ok{color:var(--ok)}
+.var.bad,.kpi .var.bad{color:var(--bad)}
+.var.neu,.kpi .var.neu{color:var(--mut)}
+td .pill{white-space:nowrap}
+.var small{color:var(--mut);font-size:11px}
+.legend .pill b{color:var(--ink);margin-left:2px}
+.banner{background:color-mix(in srgb,var(--warn) 10%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);padding:10px 12px;border-radius:10px;font-size:13px}
+.info{background:var(--sel);border:1px solid var(--line);padding:10px 12px;border-radius:10px;font-size:13px}
+.demo{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);border:1px dashed var(--line);padding:1px 7px;border-radius:6px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.chart{width:100%;height:auto;display:block}
+.ax{font-size:11px;fill:var(--mut)}
+.kanban{display:grid;grid-template-columns:repeat(9,minmax(180px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--sel);border-radius:10px;padding:8px;min-height:120px}
+.opp{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;margin-top:8px}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.flow div{border:1px solid var(--metal);border-radius:8px;padding:8px 12px}
+.flow i{color:var(--metal);font-style:normal}
+.thumb{aspect-ratio:4/5;border-radius:10px;background:linear-gradient(160deg,var(--c,#467BB4),var(--navy));display:grid;place-items:end start;padding:8px;color:#fff;font-size:11px}
+.bar{height:8px;background:var(--sel);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--metal)}
+svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Login: cena 3D ao fundo (fundo.js) e cartão escuro por cima */
+.login{min-height:100%;display:grid;grid-template-columns:1.6fr 1fr;position:relative;overflow:hidden;background:#071228;color:#e6edf6}
+#fundo-3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.brand-pane{position:relative;padding:7vh 32px 32px;display:flex;flex-direction:column;align-items:center;text-align:center;perspective:900px;pointer-events:none}
+.brand-pane .selo{width:clamp(84px,14vh,132px);filter:drop-shadow(0 12px 28px rgba(0,120,255,.45))}
+.brand-pane .selo img{display:block;width:100%;height:auto;clip-path:polygon(50% 1%,98.5% 25%,98.5% 73.5%,50% 99%,2% 73.5%,2% 25%)}
+.brand-pane .nome{position:relative;margin:2.4vh 0 0;font-size:clamp(34px,5.4vw,84px);line-height:1.05;font-weight:700;letter-spacing:-.03em;color:#9db6d2;white-space:nowrap;transform:rotateX(calc(10deg + var(--gy,0deg))) rotateY(var(--gx,0deg));
+  text-shadow:0 1px 0 #7f9cbd,0 2px 0 #6a89ad,0 3px 0 #55769c,0 4px 0 #42648b,0 5px 0 #315379,0 6px 0 #234468,0 14px 26px rgba(0,8,24,.75),0 0 46px rgba(30,140,255,.4)}
+.brand-pane .nome::after{content:attr(data-t);position:absolute;inset:0;text-shadow:none;background:linear-gradient(180deg,#fff 18%,#dbe8f6 50%,#a9c3de 58%,#eef5fc 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-pane .tag{margin-top:2.2vh;color:#d5e6f8;font-size:clamp(15px,1.55vw,22px);font-weight:600}
+.brand-pane .name{margin-top:4px;font-size:13.5px;color:#a9c1da}
+.form-pane{position:relative;display:grid;place-items:center;padding:32px 40px 32px 16px}
+.form-card{--card:#0b1a31;--ink:#eaf1f9;--mut:#a9bdd4;--line:#35557f;--bad:#ff9a92;--metal:#7fb6ee;color:var(--ink);width:min(400px,100%);display:grid;gap:14px;padding:28px;border-radius:16px;background:rgba(8,20,40,.86);border:1px solid rgba(120,175,235,.3);box-shadow:0 30px 70px rgba(0,6,20,.55)}
+.form-card button[type=submit]{background:#1f6fd0;border-color:#1f6fd0;padding:11px 13px;font-weight:600}
+.form-card button[type=submit]:hover{background:#2a7de0}
+.form-card input::placeholder{color:#8ba3bf;opacity:1}
+.form-card h1{font-size:22px;margin:0;font-weight:600}
+.pw{position:relative}
+.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:4px 8px;background:transparent;color:var(--mut);border:0}
+.pw input{width:100%;padding-right:62px}
+.link{background:none;border:0;color:var(--metal);padding:0;text-decoration:underline;justify-self:start}
+@media (max-width:820px){.login{grid-template-columns:1fr;grid-template-rows:auto 1fr}.brand-pane{padding:26px 16px 22px}.brand-pane .selo{width:62px}.brand-pane .nome{margin-top:12px;font-size:clamp(34px,11.5vw,60px)}.brand-pane .tag{margin-top:12px}.form-pane{padding:0 16px 28px;place-items:start center}.form-card{padding:20px}.form-card input{font-size:16px}}
+
+/* Área do cliente: visual próprio, sem busca nem avisos internos */
+.app.portal aside{background:var(--navy-2)}
+.app.portal nav a.on,.app.portal nav a:hover{background:#24497c}
+.seg.portas{display:grid;grid-template-columns:1fr 1fr}
+.seg.portas button{padding:10px 12px}
+.sair-apres{position:fixed;left:20px;bottom:20px;z-index:7}
+
+/* App shell */
+.app{display:grid;grid-template-columns:248px 1fr;height:100%;transition:grid-template-columns .25s ease}
+.app.collapsed{grid-template-columns:72px 1fr}
+aside{background:var(--navy);color:#cfdbea;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+aside .top{display:flex;align-items:center;gap:10px;padding:16px 14px}
+aside .top img{width:40px;height:40px;object-fit:contain;flex:none}
+aside .top b{color:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+.app.collapsed aside .top b,.app.collapsed aside .label,.app.collapsed aside .sub,.app.collapsed aside .search span,.app.collapsed aside .prof-txt{display:none}
+aside .search{margin:4px 12px 10px;display:flex;align-items:center;gap:8px;background:#0f2748;border-radius:9px;padding:7px 10px;color:#9fb6cf}
+aside .search input{background:transparent;border:0;padding:0;color:#fff;width:100%;outline:none}
+nav{overflow:auto;flex:1;padding:4px 8px}
+nav h6{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:#7f97b4;margin:16px 10px 6px;font-weight:600}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:#cfdbea;text-decoration:none;position:relative;white-space:nowrap}
+nav a:hover{background:#16325b;color:#fff}
+nav a.on{background:#183a68;color:#fff}
+nav a.on::before{content:"";position:absolute;left:-8px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--silver)}
+.app.collapsed nav a{justify-content:center;padding:9px 0}
+aside .foot{padding:12px;border-top:1px solid #1d3a63;display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--silver),var(--metal));color:var(--navy);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.prof-txt{font-size:13px;line-height:1.3}
+.prof-txt small{color:#8fa6c0}
+main{overflow:auto;display:flex;flex-direction:column;min-width:0}
+header.top-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:3}
+header.top-bar h1{font-size:18px;margin:0;font-weight:600}
+.area-tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:6px;background:var(--navy);color:#fff}
+.area-tag.cli{background:var(--metal)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--ink);padding:7px 12px}
+.seg button.on{background:var(--navy);color:#fff}
+.icon-btn{position:relative;padding:7px;border-radius:9px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.dot{position:absolute;top:3px;right:3px;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+.popover{position:absolute;right:0;top:44px;width:340px;max-width:90vw;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;z-index:8;display:grid;gap:6px}
+.content{padding:22px 24px;display:grid;gap:18px;align-content:start;max-width:1400px;width:100%}
+.apres aside,.apres header.top-bar{display:none}
+.apres .app{grid-template-columns:1fr}
+.apres .content{padding:30px 48px;font-size:15px}
+.apres .kpis b{font-size:26px}
+.modal{position:fixed;inset:0;background:rgba(5,14,30,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.modal>div{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;max-width:560px;width:100%;max-height:90%;overflow:auto;display:grid;gap:12px}
+.zi-btn{position:fixed;right:20px;bottom:20px;z-index:6;border-radius:999px;padding:11px 16px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 24px rgba(10,29,56,.3)}
+.zi-panel{position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 40px));height:min(520px,70vh);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.2);z-index:6;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden}
+.zi-panel header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.zi-panel .sug{padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.zi-panel .sug button{font-size:12px;padding:5px 9px}
+.chat{display:grid;gap:8px;overflow:auto;padding:12px;align-content:start}
+.bub{padding:9px 12px;border-radius:12px;background:var(--sel);white-space:pre-wrap;max-width:92%;font-size:13px}
+.bub.me{background:var(--navy);color:#fff;justify-self:end}
+.bub.zi{border-left:3px solid var(--metal)}
+.zi-panel form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.zi-panel form input{flex:1;min-width:0}
+.zi-tag{font-size:11px;color:var(--mut)}
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.urgent{border-left:4px solid var(--bad)}
+.urgent li{margin:6px 0}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;color:var(--mut);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 12px;white-space:nowrap;transform:none}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--metal);background:transparent}
+.tabs button:hover{transform:none}
+.cli-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:18px;border-radius:var(--r);background:linear-gradient(110deg,var(--cc,#1f4e79),var(--navy));color:#fff}
+.cli-head .mono{width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:700;font-size:18px}
+.cli-head .muted{color:#d3deec}
+.ask{display:grid;gap:8px}
+.doc{background:#fff;color:#1b2430;border:1px solid #d7dee8;border-radius:6px;max-width:794px;margin:0 auto;font-size:12.5px;line-height:1.65;box-shadow:0 4px 18px rgba(10,29,56,.08);overflow:hidden}
+.doc .cover{background:linear-gradient(160deg,#081426,#142C4E);color:#e5eaf1;padding:64px 60px;min-height:320px;display:grid;align-content:center;justify-items:start;gap:8px}
+.doc .cover img{width:110px;height:auto;margin-bottom:12px}
+.doc .cover h2{margin:0;font-size:22px;letter-spacing:.04em;font-weight:600;line-height:1.3}
+.doc .cs{color:#9fb6cf;margin:0}
+.doc .cp{margin-top:18px;display:grid;gap:2px}
+.doc .cp small{color:#9fb6cf;text-transform:uppercase;letter-spacing:.08em;font-size:10px;margin-top:8px}
+.doc .cd{color:#E5EAF1;margin:22px 0 0}
+.doc .pg{padding:44px 60px 50px}
+.doc .tt{font-weight:600;text-align:center;color:#081426}
+.doc h4{font-size:12.5px;color:#081426;margin:18px 0 6px;letter-spacing:.02em}
+.doc p{margin:0 0 8px;text-align:justify}
+.doc ul{margin:0 0 8px;padding-left:20px;list-style:none}
+.doc li{margin:2px 0}
+.doc .ass{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:40px}
+.doc .ln{border-bottom:1px solid #1b2430;margin-bottom:6px;height:26px}
+.doc .test{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:26px;font-size:11.5px}
+.doc .pend{background:#fff1c2;padding:0 3px;border-radius:3px;color:#5c4300}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:820px){.app{grid-template-columns:1fr}aside{display:none}.content{padding:16px}}
+</style>
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+  <canvas id="fundo-3d" aria-hidden="true"></canvas>
+  <section class="brand-pane" aria-label="Apresentação">
+    <div class="selo"><img src="../assets/logo-lb.png" alt="Símbolo oficial da LB"></div>
+    <p class="nome" data-t="Lucas Barros">Lucas Barros</p>
+    <div class="tag">Gestão de Tráfego Pago</div>
+    <div class="name">Escritório Virtual LB</div>
+  </section>
+  <section class="form-pane">
+    <form class="form-card" data-form="login" novalidate>
+      <div class="seg portas" role="group" aria-label="Escolha a entrada"><button type="button" data-act="porta" data-v="admin" id="po-a">Administração</button><button type="button" data-act="porta" data-v="cliente" id="po-c">Área do cliente</button></div>
+      <div>
+        <h1 id="l-titulo">Administração LB</h1>
+        <div class="muted" style="margin-top:4px" id="l-desc"></div>
+      </div>
+      <label id="l-cli-box" hidden>Entrar como (só nesta demonstração) <select id="l-cli" name="cli"></select></label>
+      <label>E-mail <input id="l-email" name="email" type="email" placeholder="voce@exemplo.com" autocomplete="username"></label>
+      <label>Senha
+        <span class="pw"><input id="l-senha" name="senha" type="password" placeholder="Senha" autocomplete="current-password">
+        <button type="button" data-act="ver-senha" id="btn-ver" aria-label="Mostrar senha">Mostrar</button></span>
+      </label>
+      <div id="l-erro" class="muted" style="color:var(--bad)"></div>
+      <button type="submit">Entrar</button>
+      <button type="button" class="sec" data-act="demo" id="l-demo">Acesso demonstrativo</button>
+      <button type="button" class="link" data-act="recuperar">Recuperar senha</button>
+      <div id="l-aviso" class="muted"></div>
+      <div class="banner">Autenticação simulada. Nenhum backend está conectado a esta pré-visualização.</div>
+    </form>
+  </section>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside>
+    <div class="top"><img src="../assets/logo-lb.png" alt="LB"><div><b>Escritório Virtual</b><div class="sub muted" style="color:#a9bdd6" id="marca-area">Administração</div></div></div>
+    <label class="search" id="busca-box"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sr">Pesquisa rápida</span><input id="busca-rapida" placeholder="Buscar cliente ou tela" aria-label="Pesquisa rápida"></label>
+    <nav id="nav"></nav>
+    <div class="foot">
+      <div class="avatar" id="prof-ini">LB</div>
+      <div class="prof-txt" id="prof-txt"></div>
+    </div>
+  </aside>
+  <main>
+    <header class="top-bar">
+      <div class="row" style="align-items:center">
+        <button class="ghost" data-act="recolher" aria-label="Recolher menu" title="Recolher ou expandir o menu">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div>
+          <h1 id="titulo"></h1>
+          <div class="muted" id="sub"></div>
+        </div>
+        <span class="area-tag" id="tag-area">Gestão</span>
+      </div>
+      <div class="row" style="align-items:center;position:relative">
+        <button class="sec" data-act="voltar-admin" id="btn-voltar" hidden>← Voltar à administração</button>
+        <button class="icon-btn" data-act="notif" aria-label="Notificações" id="btn-notif"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><span class="dot" id="dot-notif"></span></button>
+        <button class="icon-btn" data-act="tema" aria-label="Alternar modo claro e escuro" title="Modo claro e escuro"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button class="sec" data-act="apres" id="btn-apres">Modo apresentação</button>
+        <button class="sec" data-act="sair">Sair</button>
+        <div id="pop-notif"></div>
+      </div>
+    </header>
+    <section class="content" id="view"></section>
+  </main>
+</div>
+
+<button class="zi-btn" id="zi-abrir" data-act="zi-toggle" aria-expanded="false" aria-controls="zi-painel" hidden>
+  <svg class="ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7z"/></svg> Zirí
+</button>
+<div class="zi-panel" id="zi-painel" hidden role="dialog" aria-label="Zirí, assistente da LB">
+  <header><div><b>Zirí</b><div class="zi-tag">Respostas simuladas com dados fictícios</div></div><button class="ghost" data-act="zi-toggle" aria-label="Fechar Zirí">Fechar</button></header>
+  <div class="sug" id="zi-sug"></div>
+  <div class="chat" id="chat"></div>
+  <form data-form="ziri"><input name="msg" placeholder="Pergunte ao Zirí" aria-label="Mensagem para o Zirí"><button type="submit">Enviar</button></form>
+</div>
+
+<button class="sec sair-apres" id="sair-apres" data-act="apres" hidden>Sair do modo apresentação</button>
+<div id="modal"></div>
+
+<script src="../config.js"></script>
+<script>
+// ===== Utilitários =====
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BRL = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const DEC = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const NUM = v => Math.round(Number(v) || 0).toLocaleString('pt-BR');
+const PCT = v => (Number(v) || 0).toFixed(1).replace('.', ',') + '%';
+let uid = () => Math.random().toString(36).slice(2, 9);
+function hojeISO(off = 0) { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+const diffDias = (a, b) => Math.round((new Date(a) - new Date(b)) / 86400000);
+const dataBR = s => s.split('-').reverse().join('/');
+function seedOf(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) || 1; }
+function rnd(seed) { let s = seed; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
+const IC = {
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5A6.5 6.5 0 0 1 21.5 20"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  kanban:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',
+  doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7"/><rect x="3" y="3" width="18" height="18" rx="3"/>',
+  spark:'<path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7z"/>',
+  brain:'<path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 0V7a3 3 0 0 0-3-3zM15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 0"/>',
+  plug:'<path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'
+};
+const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
+
+// Com Supabase configurado o painel trabalha só com dados reais: o que ainda não tem fonte aparece como "sem dados", nunca estimado.
+const REAL = !!window.LB_CONFIG;
+// Os trechos entre demo:inicio e demo:fim são fictícios e montar-site.mjs os esvazia no site publicado.
+// ===== Dados demonstrativos (fictícios) =====
+const CLIENTES = [];
+const CAMPANHAS = ['Captação de leads', 'Tráfego para perfil', 'Mensagens no WhatsApp', 'Visitas ao site', 'Reconhecimento da marca'];
+// Objetivo de cada campanha (mesmo índice de CAMPANHAS). Resultado principal e custo por resultado mudam conforme o objetivo.
+const OBJETIVOS = [
+  {id:'mensagens', nome:'Mensagens', res:'Conversas iniciadas', k:'msg', meta:20},
+  {id:'conversao', nome:'Conversão', res:'Leads', k:'leads', meta:28},
+  {id:'trafego', nome:'Tráfego', res:'Cliques no link', k:'cliq', meta:1.5},
+  {id:'reconhecimento', nome:'Reconhecimento', res:'Alcance', k:'alc', meta:52, porMil:true},
+  {id:'perfil', nome:'Crescimento de perfil', res:'Visitas ao perfil', k:'vis', meta:2.4}
+];
+const CAMP_OBJ = ['conversao', 'perfil', 'mensagens', 'trafego', 'reconhecimento'];
+const objDe = i => OBJETIVOS.find(o => o.id === CAMP_OBJ[i]);
+// Criativos demonstrativos coerentes com cada segmento (um por campanha)
+const CRIATIVOS = {};
+const ETAPAS = ['Novo contato','Diagnóstico','Reunião agendada','Proposta enviada','Negociação','Contrato fechado','Onboarding','Cliente ativo','Oportunidade perdida'];
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const SEGMENTOS = ['Imobiliária de alto padrão','Loja de veículos','Farmácia de manipulação','Barbearia e salão','Clínica de saúde','Outro'];
+const INTEGRACOES = ['Meta Ads','Business Manager','Facebook','Instagram','Pixel','Google Drive','Google Calendar','Google Meet','WhatsApp','CRM externo','OpenAI','Anthropic','Gemini'];
+const IAS = [
+  {n:'ChatGPT', f:'Estratégia, auditoria e análise'}, {n:'Claude', f:'Desenvolvimento e produção'},
+  {n:'Muse', f:'Pesquisa criativa e tendências'}, {n:'Gemini', f:'Pesquisa e análise multimodal'},
+  {n:'Google Antigravity', f:'Apoio técnico e operacional'}
+];
+const NAV = [
+  ['Visão geral', 'home', [['jornal','Jornal da LB'],['clientes','Central de clientes']]],
+  ['Gestão empresarial', 'wallet', [['financeiro','Financeiro'],['crm','CRM comercial'],['contratos','Contratos']]],
+  ['Operação', 'cal', [['agenda','Agenda e reuniões'],['tarefas','Tarefas']]],
+  ['Inteligência', 'brain', [['ia','Central de IAs']]],
+  ['Sistema', 'gear', [['integracoes','Integrações'],['config','Configurações']]]
+];
+const TITULOS = {jornal:'Jornal da LB', clientes:'Central de clientes', cliente:'Área do cliente', financeiro:'Central financeira', crm:'CRM comercial', contratos:'Contratos', agenda:'Agenda e reuniões', tarefas:'Central de tarefas', ia:'Central de inteligências artificiais', integracoes:'Central de integrações', config:'Configurações'};
+
+function seedState() {
+  return {
+    sessao:false, perfil:'admin', perfilCli:'', chats:{}, area:'gestao', cli:'vista', aba:'visao', periodo:'7', campanha:'todas', apres:false, recolhido:false, tema:'',
+    visao:'cards', busca:'', filtroStatus:'todos', filtroTarefa:'todas', chat:[], confirmaRestaurar:false, zi:false,
+    clientes: CLIENTES.map(c => ({...c})),
+    solic: [],
+    tarefas: [],
+    opps: [],
+    contratos: [],
+    reunioes: []
+  };
+}
+let S;
+try { S = window.LB_CONFIG ? null : JSON.parse(localStorage.getItem('lb-redesign-v2')); } catch (e) { S = null; }
+if (!S || !S.clientes) S = seedState();
+S.docs = S.docs || [];
+S.perfil = S.perfil || 'admin'; S.chats = S.chats || {};
+function save() { try { localStorage.setItem('lb-redesign-v2', JSON.stringify(S)); } catch (e) {} }
+
+// ===== Métricas determinísticas =====
+// Fonte única: cada campanha é calculada uma vez; o "todas" é a soma exata das campanhas.
+const CAMP_SHARE = [0.36, 0.14, 0.26, 0.14, 0.10];
+// Quanto cada objetivo converte em leads e conversas (campanha de reconhecimento quase não gera lead).
+const FATOR_OBJ = {conversao:[1.9, 0.35], mensagens:[0.55, 1.5], perfil:[0.15, 0.4], trafego:[0.2, 0.15], reconhecimento:[0.03, 0.05]};
+// ant = true calcula a janela imediatamente anterior, com o mesmo número de dias.
+// "Hoje" compara com ontem (mesmos números do período "Ontem"); "Ontem" compara com anteontem.
+function metCampanha(c, i, ant = false) {
+  const dias = {hoje:1, ontem:1, '7':7, '15':15, '30':30, '90':90}[S.periodo] || 7;
+  const chave = ant ? (S.periodo === 'hoje' ? 'ontem' : S.periodo + '|ant') : S.periodo;
+  const r = rnd(seedOf(c.id + '|' + chave + '|' + i));
+  const inv = Math.round(c.orc * dias / 30 * (0.9 + 0.2 * r()) * CAMP_SHARE[i]);
+  const imp = Math.round(inv / (18 + r() * 8) * 1000);
+  const alc = Math.round(imp / (2.1 + r() * 0.6));
+  const cliq = Math.round(imp * (0.009 + r() * 0.01));
+  const base = inv / (38 + r() * 30), f = FATOR_OBJ[CAMP_OBJ[i]];
+  const leads = Math.round(base * f[0]);
+  const msg = Math.round(base * (1.4 + r()) * f[1]);
+  const vis = Math.round(cliq * (0.45 + r() * 0.35));
+  return {dias, inv, imp, alc, cliq, leads, msg, vis};
+}
+function met(c, camp = S.campanha, ant = false) {
+  const idx = camp === 'todas' ? CAMPANHAS.map((_, i) => i) : Array.isArray(camp) ? camp : [Number(camp)];
+  const partes = idx.map(i => metCampanha(c, i, ant));
+  const soma = k => partes.reduce((s, p) => s + p[k], 0);
+  const inv = soma('inv'), imp = soma('imp'), cliq = soma('cliq'), leads = soma('leads'), msg = soma('msg'), vis = soma('vis');
+  // Alcance só existe por campanha: somar alcances não gera alcance único, então "todas" fica indisponível.
+  const alc = idx.length === 1 ? partes[0].alc : null;
+  return {dias: partes[0].dias, inv, imp, alc, freq: alc ? imp / alc : null,
+    ctr: imp ? cliq / imp * 100 : 0, cpc: cliq ? inv / cliq : 0, cpm: imp ? inv / imp * 1000 : 0,
+    cliq, leads, cpl: leads ? inv / leads : 0, msg, cpMsg: msg ? inv / msg : 0, vis, saldo: Math.max(0, c.orc - inv)};
+}
+// Variação percentual contra o período anterior. null quando não há base (anterior zero ou dado indisponível).
+function variacao(atual, anterior) {
+  if (atual == null || anterior == null || !anterior) return null;
+  return (atual - anterior) / anterior * 100;
+}
+// melhor: 'sobe' (mais é melhor), 'desce' (menos é melhor) ou 'neutro'.
+function htmlVar(atual, anterior, melhor = 'sobe') {
+  const v = variacao(atual, anterior);
+  if (v == null) return `<span class="var neu">Sem base de comparação</span>`;
+  const arred = Math.round(v * 10) / 10;
+  const seta = arred > 0 ? '▲' : arred < 0 ? '▼' : '■';
+  const k = melhor === 'neutro' || arred === 0 ? 'neu' : (arred > 0) === (melhor === 'sobe') ? 'ok' : 'bad';
+  const txt = (arred > 0 ? '+' : '') + arred.toFixed(1).replace('.', ',') + '%';
+  return `<span class="var ${k}" title="Período anterior: ${esc(NUM(anterior))}">${seta} ${txt} <small>vs. anterior</small></span>`;
+}
+// Datas da janela anterior, para mostrar ao cliente com o que estamos comparando.
+function rotuloAnterior() {
+  const n = {hoje:1, ontem:1, '7':7, '15':15, '30':30, '90':90}[S.periodo] || 7;
+  const fim = new Date(); fim.setDate(fim.getDate() - n - (S.periodo === 'ontem' ? 1 : 0));
+  const ini = new Date(fim); ini.setDate(ini.getDate() - n + 1);
+  const f = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  return n === 1 ? f(fim) : f(ini) + ' a ' + f(fim);
+}
+// Resultado principal e custo por resultado de um objetivo, somando as campanhas dele.
+function metObjetivo(c, o, ant = false) {
+  const idx = CAMPANHAS.map((_, i) => i).filter(i => CAMP_OBJ[i] === o.id);
+  if (!idx.length) return null;
+  const m = met(c, idx, ant), res = m[o.k];
+  const custo = res == null || !res ? null : o.porMil ? m.inv / res * 1000 : m.inv / res;
+  return {idx, inv: m.inv, res, custo};
+}
+// Investimento diário derivado do mesmo total exibido nos indicadores (soma exata).
+function serie(c) {
+  const m = met(c), n = m.dias, r = rnd(seedOf(c.id + 'serie' + S.periodo + S.campanha));
+  const pesos = Array.from({length: n}, () => 0.7 + r() * 0.6);
+  const soma = pesos.reduce((a, b) => a + b, 0);
+  const valores = pesos.map(p => Math.floor(m.inv * p / soma));
+  valores[n - 1] += m.inv - valores.reduce((a, b) => a + b, 0);
+  return valores;
+}
+function rotulosDias(n) {
+  const out = []; const hoje = new Date();
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(hoje); d.setDate(d.getDate() - i); out.push(String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0')); }
+  return out;
+}
+// Classificação: verde, amarelo, vermelho ou cinza (dados insuficientes)
+function classifica(c) {
+  if (REAL) return c.inad ? {k:'warn', t:'Atenção', ord:1} : {k:'neu', t:'Dados insuficientes', ord:3};
+  const m = met(c, 'todas');
+  if (m.leads < 5) return {k:'neu', t:'Dados insuficientes', ord:3};
+  if (m.cpl > 75) return {k:'bad', t:'Muita atenção', ord:0};
+  if (c.inad || m.cpl > 60) return {k:'warn', t:'Atenção', ord:1};
+  return {k:'ok', t:'Saudável', ord:2};
+}
+const situacao = c => c.inad ? 'Em atraso' : REAL ? 'Sem atraso registrado' : 'Em dia';
+const semFonte = REAL ? '<span class="muted">sem dados ainda</span>' : '';
+const ativos = () => S.clientes.filter(c => c.status === 'ativo');
+function financeiro() {
+  const prevista = ativos().reduce((s, c) => s + c.mens, 0);
+  const pendente = ativos().filter(c => c.inad).reduce((s, c) => s + c.mens, 0);
+  if (REAL) return {prevista, pendente, inadimplencia: prevista ? pendente / prevista * 100 : 0};
+  const recebida = prevista - pendente;
+  const despesas = Math.round(prevista * 0.42), custoIA = 1280, lucro = recebida - despesas - custoIA;
+  return {prevista, pendente, recebida, inadimplencia: prevista ? pendente / prevista * 100 : 0, despesas, custoIA, lucro, margem: recebida ? lucro / recebida * 100 : 0};
+}
+function barras(vals, labels, cor, h = 160, unidade = '') {
+  const w = 600, max = Math.max(...vals, 1), bw = w / Math.max(vals.length, 1);
+  const escala = `<text class="ax" x="4" y="12">máx. ${esc(NUM(max))}${esc(unidade)}</text><line x1="0" x2="${w}" y1="${h}" y2="${h}" stroke="var(--line)"/>`;
+  // Com muitas barras, os valores e rótulos do eixo são espaçados; o detalhe completo fica no título de cada barra.
+  const n = vals.length, poucos = n <= 14, passo = Math.max(1, Math.ceil(n / 10));
+  return `<svg class="chart" viewBox="0 0 ${w} ${h + 24}" role="img" aria-label="Gráfico de barras">${escala}` +
+    vals.map((v, i) => { const bh = v / max * (h - 16); return `<rect x="${i*bw + bw*0.15}" y="${h - bh}" width="${bw*0.7}" height="${bh}" rx="4" fill="${cor}"><title>${esc(labels[i])}: ${esc(NUM(v))}${esc(unidade)}</title></rect>` + (poucos ? `<text class="ax" x="${i*bw + bw/2}" y="${h - bh - 4}" text-anchor="middle">${esc(NUM(v))}</text>` : '') + (i % passo === 0 || i === n - 1 ? `<text class="ax" x="${i*bw + bw/2}" y="${h + 16}" text-anchor="middle">${esc(labels[i])}</text>` : ''); }).join('') + `</svg>`;
+}
+function prox6() { const d = new Date(); return Array.from({length: 6}, (_, i) => MESES[(d.getMonth() + i) % 12]); }
+function urgencias() {
+  const atras = S.tarefas.filter(t => !t.feita && diffDias(t.prazo, hojeISO()) < 0);
+  const venc = S.contratos.filter(c => { const d = diffDias(c.fim, hojeISO()); return d >= 0 && d <= 60; });
+  const prox = S.reunioes.filter(r => { const d = diffDias(r.data, hojeISO()); return d >= 0 && d <= 2; });
+  const inad = ativos().filter(c => c.inad);
+  const muita = ativos().filter(c => classifica(c).ord === 0);
+  return {atras, venc, prox, inad, muita, total: atras.length + venc.length + prox.length + inad.length + muita.length};
+}
+
+// ===== Acesso =====
+// Dois perfis: 'admin' (LB, todos os clientes) e 'cliente' (preso a um único cliente).
+// Atenção: isto separa as telas da demonstração. A proteção real dos dados precisa ser feita no servidor.
+const ehCliente = () => S.perfil === 'cliente';
+const ACOES_CLIENTE = ['aba','sair','tema','recolher','fechar','zi-toggle','sugestao','limpar-chat','demo','porta','recuperar','ver-senha'];
+// No site publicado cada área tem o próprio endereço (LB_PORTA). Na demonstração, as duas dividem a página.
+const portaAtual = () => window.LB_PORTA || (location.hash === '#cliente' ? 'cliente' : 'admin');
+function entrar(cliId) {
+  const c = portaAtual() === 'cliente' ? S.clientes.find(x => x.id === cliId && x.status === 'ativo') : null;
+  if (portaAtual() === 'cliente' && !c) { $('#l-erro').textContent = 'Escolha um cliente para entrar.'; return; }
+  S.sessao = true; S.perfil = c ? 'cliente' : 'admin'; S.perfilCli = c ? c.id : '';
+  S.apres = false; S.zi = false; S.busca = ''; S.aba = 'visao'; S.campanha = 'todas';
+  if (c) S.cli = c.id;
+  $('#l-senha').value = ''; $('#l-erro').textContent = '';
+  save(); location.hash = c ? '#cliente' : '#jornal'; render();
+}
+function renderLogin() {
+  const cli = portaAtual() === 'cliente', sel = $('#l-cli').value;
+  $('#login .portas').hidden = !!window.LB_PORTA;
+  $('#po-a').className = cli ? '' : 'on'; $('#po-c').className = cli ? 'on' : '';
+  $('#po-a').setAttribute('aria-pressed', String(!cli)); $('#po-c').setAttribute('aria-pressed', String(cli));
+  $('#l-titulo').textContent = cli ? 'Área do cliente' : 'Administração LB';
+  $('#l-desc').textContent = (cli ? 'Cada cliente vê somente a própria conta.' : 'Acesso da LB a todos os clientes e à gestão da empresa.') + ' Dados fictícios.';
+  $('#l-demo').textContent = cli ? 'Entrar como cliente (demonstração)' : 'Entrar como administrador (demonstração)';
+  $('#l-cli-box').hidden = !cli;
+  $('#l-cli').innerHTML = ativos().map(c => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
+}
+
+// ===== Navegação =====
+function rota() { const r = (location.hash || '#jornal').slice(1); return TITULOS[r] ? r : (r === 'cliente' ? 'cliente' : 'jornal'); }
+// Portal do cliente: navegação própria, sem nenhum item administrativo da LB.
+const PORTAL = [['visao','Visão geral','home'],['estrategia','Estratégia','target'],['campanhas','Campanhas','chart'],['criativos','Saúde dos criativos','spark'],['publico','Raio X do público','users'],['leads','Qualidade dos leads','check'],['mercado','Inteligência de mercado','brain'],['planejamento','Planejamento','cal'],['reunioes','Reuniões','cal'],['financeiro','Financeiro','wallet'],['solicitacoes','Solicitações de ajustes','doc']];
+function renderNav(atual) {
+  if (S.area === 'cliente') {
+    const aba = S.aba || 'visao';
+    $('#nav').innerHTML = `<h6 class="label">Portal do cliente</h6>` + PORTAL.map(([id, t, ic]) =>
+      `<a href="#cliente" data-act="aba" data-v="${id}" class="${aba===id?'on':''}" title="${t}" aria-current="${aba===id?'page':'false'}">${icon(ic)}<span class="label">${t}</span></a>`).join('');
+    return;
+  }
+  $('#nav').innerHTML = NAV.map(([g, ic, itens]) => `<h6 class="label">${g}</h6>` + itens.map(([id, t]) =>
+    `<a href="#${id}" class="${atual===id?'on':''}" title="${t}" aria-current="${atual===id?'page':'false'}">${icon(ic)}<span class="label">${t}</span></a>`).join('')).join('');
+}
+
+// ===== Jornal (central de comando) =====
+function vJornal() {
+  const f = financeiro(), u = urgencias();
+  const invTotal = REAL ? null : ativos().reduce((s, c) => s + met(c, 'todas').inv, 0);
+  const leads = REAL ? null : ativos().reduce((s, c) => s + met(c, 'todas').leads, 0);
+  const pend = S.tarefas.filter(t => !t.feita).length;
+  const h = new Date().getHours();
+  const sau = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const data = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+  const contagem = {ok:0, warn:0, bad:0, neu:0};
+  ativos().forEach(c => contagem[classifica(c).k]++);
+  const filtroSaude = S.saude || 'todos';
+  const cards = [...ativos()].filter(c => filtroSaude === 'todos' || classifica(c).k === filtroSaude).sort((a, b) => classifica(a).ord - classifica(b).ord).map(c => {
+    const cl = classifica(c), m = REAL ? null : met(c, 'todas');
+    return `<div class="card" style="border-top:3px solid ${c.cor}">
+      <div class="between"><b>${esc(c.nome)}</b><span class="pill ${cl.k}">${cl.t}</span></div>
+      <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>
+      <div class="kpis" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">
+        <div class="kpi"><span>Investimento</span><b style="font-size:16px">${REAL ? '—' : BRL(m.inv)}</b></div>
+        <div class="kpi"><span>CPL</span><b style="font-size:16px">${REAL ? '—' : DEC(m.cpl)}</b></div>
+        <div class="kpi"><span>Leads</span><b style="font-size:16px">${REAL ? '—' : NUM(m.leads)}</b></div>
+        <div class="kpi"><span>Saldo de mídia${REAL ? '' : ' (demo)'}</span><b style="font-size:16px">${REAL ? '—' : BRL(m.saldo)}</b></div>
+      </div>
+      <div class="muted" style="margin-top:6px">${REAL ? 'Campanhas: sem dados ainda' : 'Campanhas ativas: 3'} · Situação: ${c.inad ? '<span style="color:var(--warn)">mensalidade em atraso</span>' : REAL ? 'sem atraso registrado' : 'mensalidade em dia'}</div>
+      <div style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área do cliente</button></div>
+    </div>`; }).join('');
+  const urgentes = [
+    ...u.muita.map(c => ({t:`Muita atenção: ${c.nome} (CPL ${DEC(met(c,'todas').cpl)})`, go:'cliente', cli:c.id})),
+    ...u.inad.map(c => ({t:`Mensalidade em atraso: ${c.nome} (${BRL(c.mens)})`, go:'financeiro'})),
+    ...u.atras.map(t => ({t:`Tarefa atrasada: ${t.t}`, go:'tarefas'})),
+    ...u.venc.map(c => ({t:`Contrato vence em ${diffDias(c.fim, hojeISO())} dias: ${c.cli}`, go:'contratos'})),
+    ...u.prox.map(r => ({t:`Reunião em ${dataBR(r.data)} às ${r.hora}: ${r.cli}`, go:'agenda'}))
+  ];
+  const otim = REAL ? '' : ativos().filter(c => classifica(c).ord <= 1).map(c => {
+    const m = met(c, 'todas');
+    return `<li><b>${esc(c.nome)}</b>: CPL de ${DEC(m.cpl)}. Revisar o criativo com menor CTR antes de aumentar o orçamento.</li>`; }).join('');
+  return `
+  <div class="between">
+    <div><h2 style="font-size:22px">${sau}, Lucas.</h2><div class="muted" style="text-transform:capitalize">${data}${REAL ? '' : ' · Dados fictícios'}</div></div>
+    <div class="legend" aria-label="Filtrar clientes por saúde">
+      ${[['ok','Saudável'],['warn','Atenção'],['bad','Muita atenção'],['neu','Dados insuficientes']].map(([k, t]) => `<button class="sec pill ${k}" style="background:var(--card)" data-act="saude" data-v="${k}" aria-pressed="${filtroSaude===k}">${t}<b>${contagem[k]}</b></button>`).join('')}
+      ${filtroSaude !== 'todos' ? '<button class="ghost" data-act="saude" data-v="todos">Limpar filtro</button>' : ''}
+    </div>
+  </div>
+  <div class="card urgent">
+    <div class="sec-title"><h3>Atenção imediata</h3><span class="muted">${u.total} item(ns)</span></div>
+    ${urgentes.length ? `<ul style="margin:0;padding-left:18px">${urgentes.map(x => `<li><span>${esc(x.t)}</span> <button class="link" style="margin-left:6px" data-act="ir" data-v="${x.go}" ${x.cli?`data-id="${x.cli}"`:''}>Abrir</button></li>`).join('')}</ul>` : '<div class="muted">Nada urgente no momento.</div>'}
+  </div>
+  <div class="kpis">
+    <div class="card kpi"><span>Clientes ativos</span><b>${ativos().length}</b></div>
+    <div class="card kpi"><span>Investimento em mídia (período)</span><b>${REAL ? '—' : BRL(invTotal)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Receita prevista</span><b>${BRL(f.prevista)}</b></div>
+    <div class="card kpi"><span>Receita recebida</span><b>${REAL ? '—' : BRL(f.recebida)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Pagamentos pendentes</span><b>${BRL(f.pendente)}</b></div>
+    <div class="card kpi"><span>Campanhas ativas</span><b>${REAL ? '—' : ativos().length * 3}</b>${semFonte}</div>
+    <div class="card kpi"><span>Leads no período</span><b>${REAL ? '—' : NUM(leads)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Tarefas pendentes</span><b>${pend}</b></div>
+  </div>
+  <div><div class="sec-title" style="margin-bottom:10px"><h3>Saúde dos clientes</h3><span class="muted">Ordenado por urgência</span></div>
+    <div class="grid2">${cards || (REAL ? `<div class="card muted">${ativos().length ? 'Nenhum cliente com este filtro.' : 'Nenhum cliente cadastrado ainda. Cadastre o primeiro na Central de clientes.'}</div>` : '')}</div></div>
+  <div class="grid2">
+    <div class="card"><h3>Reuniões próximas</h3>${u.prox.length ? u.prox.map(r => `<div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${dataBR(r.data)} às ${r.hora} · ${esc(r.cli)}</span><a href="#agenda">Abrir</a></div>`).join('') : '<div class="muted">Nenhuma reunião nos próximos dois dias.</div>'}</div>
+    <div class="card"><h3>Tarefas prioritárias</h3>${S.tarefas.filter(t => !t.feita).sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 4).map(t => `<div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(t.t)}</span><span class="muted num">${dataBR(t.prazo)}</span></div>`).join('') || '<div class="muted">Sem tarefas pendentes.</div>'}</div>
+    <div class="card"><h3>Oportunidades de otimização</h3>${otim ? `<ul style="margin:0;padding-left:18px">${otim}</ul>` : `<div class="muted">${REAL ? 'Sem dados de campanha ainda. As sugestões dependem da conta de anúncios conectada.' : 'Nenhuma oportunidade identificada.'}</div>`}${REAL ? '' : '<div class="muted" style="margin-top:6px">Sugestões geradas a partir dos dados fictícios.</div>'}</div>
+    <div class="card">${REAL ? '<h3>Briefing diário</h3><div class="muted">Montado com as tarefas e mensalidades cadastradas.</div>' : `<h3>Briefing diário da IA <span class="demo">simulado</span></h3>
+      <div class="muted">Resumo demonstrativo. Nenhuma inteligência artificial real está conectada.</div>`}
+      <ol style="padding-left:18px;margin:8px 0 0">
+        <li>${u.atras.length ? 'Resolver ' + u.atras.length + ' tarefa(s) atrasada(s).' : 'Nenhuma tarefa atrasada.'}</li>
+        <li>${f.pendente ? 'Cobrar ' + BRL(f.pendente) + ' em mensalidades pendentes.' : 'Sem mensalidades pendentes.'}</li>
+        ${REAL ? '' : '<li>Acompanhar o CPL dos clientes com classificação de atenção.</li>'}
+      </ol>
+    </div>
+  </div>`;
+}
+
+// ===== Central de clientes =====
+function vClientes() {
+  return `
+  <div class="between">
+    <div class="row">
+      <label>Status <select data-chg="filtro-status">${['todos','ativo','inativo'].map(v => `<option value="${v}" ${S.filtroStatus===v?'selected':''}>${v==='todos'?'Todos':v}</option>`).join('')}</select></label>
+    </div>
+    <div class="row">
+      <div class="seg"><button class="${S.visao==='cards'?'on':''}" data-act="visao" data-v="cards">Cards</button><button class="${S.visao==='tabela'?'on':''}" data-act="visao" data-v="tabela">Tabela</button></div>
+      <button data-act="novo-cli">+ Novo cliente</button>
+    </div>
+  </div>
+  <div id="lista-clientes"></div>`;
+}
+// Cadastro e "Gerenciar acesso ao portal" (nuvem.js). Só existe com o Supabase configurado.
+const botaoAcesso = c => window.LB_CONFIG ? ` <button class="sec" data-nuvem="acesso" data-v="${esc(c.id)}">Cadastro e acesso</button>` : '';
+function listaClientes() {
+  const q = S.busca.toLowerCase();
+  const lista = S.clientes.filter(c => (S.filtroStatus === 'todos' || c.status === S.filtroStatus) && (!q || c.nome.toLowerCase().includes(q) || c.seg.toLowerCase().includes(q)));
+  if (!lista.length) return `<div class="card muted">${REAL && !S.clientes.length ? 'Nenhum cliente cadastrado ainda. Use o botão "+ Novo cliente" para começar.' : 'Nenhum cliente encontrado com este filtro.'}</div>`;
+  if (S.visao === 'tabela') return `<div class="card" style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Segmento</th><th>Cidade</th><th>Saúde</th><th>Mensalidade</th><th>Financeiro</th><th></th></tr></thead><tbody>
+    ${lista.map(c => { const cl = classifica(c); return `<tr><td>${esc(c.nome)}</td><td>${esc(c.seg)}</td><td>${esc(c.cidade)}</td><td><span class="pill ${cl.k}">${cl.t}</span></td><td class="num">${BRL(c.mens)}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td><td><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir</button>${botaoAcesso(c)}</td></tr>`; }).join('')}
+    </tbody></table></div>`;
+  return `<div class="grid2">${lista.map(c => { const cl = classifica(c); return `
+    <div class="card" style="border-left:4px solid ${c.cor}">
+      <div class="between"><b>${esc(c.nome)}</b><span class="pill ${cl.k}">${cl.t}</span></div>
+      <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>
+      <div class="num" style="margin-top:6px">Mensalidade ${BRL(c.mens)} · ${c.inad?'<span style="color:var(--warn)">em atraso</span>':REAL?'sem atraso registrado':'em dia'}</div>
+      <div class="row" style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área individual</button>${botaoAcesso(c)}</div>
+    </div>`; }).join('')}</div>`;
+}
+
+// ===== Área do cliente (portal próprio, sem dados internos da LB) =====
+// Abas que dependem da conta de anúncios ou de conteúdo ainda não registrado: mesma estrutura, sem número nem texto inventado.
+function semDadosCliente(aba, c) {
+  const vazio = (t, txt) => `<div class="card"><h3>${t}</h3><div class="muted">${txt}</div></div>`;
+  const anuncios = 'Sem dados ainda. Os números aparecem aqui quando a conta de anúncios for conectada.';
+  if (aba === 'visao') return `<div class="kpis">${['Investimento','Alcance único','Mensagens','Leads','Custo por lead','CTR'].map(t => `<div class="card kpi"><span>${t}</span><b>—</b><span class="muted">sem dados ainda</span></div>`).join('')}</div>
+    <div style="margin-top:14px">${vazio('Resultados por objetivo de campanha', anuncios)}</div>
+    <div class="grid2" style="margin-top:14px">${vazio('Investimento por dia', anuncios)}${vazio('O que esses números significam', 'A explicação aparece quando houver resultados no período.')}</div>`;
+  if (aba === 'planejamento') return `<div class="card"><h3>Planejamento de ${esc(new Date().toLocaleDateString('pt-BR', {month:'long'}))}</h3>
+      <table><thead><tr><th>Meta</th><th>Planejado</th><th>Realizado</th></tr></thead><tbody>
+      <tr><td>Investimento</td><td class="num">${c.orc ? BRL(c.orc) : 'Não definido'}</td><td class="muted">Sem dados ainda</td></tr>
+      <tr><td>Leads</td><td class="muted">Não definido</td><td class="muted">Sem dados ainda</td></tr></tbody></table></div>`;
+  return {campanhas: () => vazio('Campanhas', anuncios), criativos: () => vazio('Saúde dos criativos', anuncios), publico: () => vazio('Raio X do público', anuncios),
+    leads: () => vazio('Qualificação de leads', 'Sem dados ainda. Nenhum lead foi registrado.'), mercado: () => vazio('Inteligência de mercado', 'Nenhuma pesquisa registrada ainda.'),
+    estrategia: () => vazio('Estratégia do trimestre', 'Nenhuma estratégia registrada ainda.')}[aba]?.();
+}
+function vCliente() {
+  const c = S.clientes.find(x => x.id === S.cli);
+  if (!c) return '<div class="card muted">Cliente não encontrado.</div>';
+  const m = REAL ? null : met(c), sv = REAL ? [] : serie(c), labels = rotulosDias(sv.length);
+  const abas = PORTAL.map(([id, t]) => [id, t]);
+  const aba = S.aba || 'visao';
+  let corpo = REAL ? semDadosCliente(aba, c) : '';
+  if (corpo) {
+    // Sem fonte real para esta aba.
+  } else if (aba === 'visao') {
+    const a = met(c, S.campanha, true);
+    const linhasObj = OBJETIVOS.map(o => ({o, x: metObjetivo(c, o), y: metObjetivo(c, o, true)})).filter(l => l.x);
+    const totObj = linhasObj.reduce((s, l) => s + l.x.inv, 0);
+    corpo = `
+    <div class="muted" style="margin:-4px 0 8px">Comparação com o período anterior de mesma duração: ${esc(rotuloAnterior())}.</div>
+    <div class="kpis">
+      <div class="card kpi"><span>Investimento</span><b>${BRL(m.inv)}</b>${htmlVar(m.inv, a.inv, 'neutro')}</div>
+      <div class="card kpi"><span>Alcance único</span><b style="font-size:15px">${m.alc == null ? 'Indisponível' : NUM(m.alc)}</b>${m.alc == null ? '<span class="muted">sem dado deduplicado</span>' : htmlVar(m.alc, a.alc)}</div>
+      <div class="card kpi"><span>Mensagens</span><b>${NUM(m.msg)}</b>${htmlVar(m.msg, a.msg)}</div>
+      <div class="card kpi"><span>Leads</span><b>${NUM(m.leads)}</b>${htmlVar(m.leads, a.leads)}</div>
+      <div class="card kpi"><span>Custo por lead</span><b>${m.leads ? DEC(m.cpl) : '—'}</b>${m.leads ? htmlVar(m.cpl, a.leads ? a.cpl : null, 'desce') : '<span class="muted">sem leads no período</span>'}</div>
+      <div class="card kpi"><span>CTR</span><b>${PCT(m.ctr)}</b>${htmlVar(m.ctr, a.ctr)}</div>
+    </div>
+    <div class="card" style="margin-top:14px;overflow-x:auto"><h3>Resultados por objetivo de campanha</h3>
+      <table><thead><tr><th>Objetivo</th><th>Campanhas</th><th>Investimento</th><th>Resultado principal</th><th>Variação do resultado</th><th>Custo por resultado</th><th>Variação do custo</th></tr></thead><tbody>
+      ${linhasObj.map(({o, x, y}) => `<tr${S.campanha !== 'todas' && x.idx.includes(Number(S.campanha)) ? ' style="background:var(--sel)"' : ''}><td><b>${esc(o.nome)}</b></td><td>${x.idx.map(i => esc(CAMPANHAS[i])).join(', ')}</td><td class="num">${BRL(x.inv)}</td>
+        <td class="num">${x.res == null ? 'Indisponível' : NUM(x.res)} <span class="muted">${esc(o.res.toLowerCase())}</span></td><td>${htmlVar(x.res, y.res)}</td>
+        <td class="num">${x.custo == null ? '—' : DEC(x.custo)}${o.porMil ? ' <span class="muted">por mil pessoas</span>' : ''}</td><td>${htmlVar(x.custo, y.custo, 'desce')}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="muted">${CAMPANHAS.length} campanhas</td><td class="num"><b>${BRL(totObj)}</b></td><td class="muted" colspan="4">Resultados de objetivos diferentes não são somados.</td></tr>
+      </tbody></table>
+      <div class="muted" style="margin-top:6px">Esta tabela mostra todas as campanhas, independentemente do filtro de campanha. Cada objetivo tem seu próprio resultado principal; o alcance é por campanha e não é deduplicado entre campanhas.</div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Investimento por objetivo</h3>${barras(linhasObj.map(l => l.x.inv), linhasObj.map(l => l.o.nome), c.cor, 140, ' R$')}<div class="muted" style="margin-top:6px">Soma dos objetivos: ${BRL(totObj)}.</div></div>
+    <div class="grid2">
+      <div class="card"><h3>Investimento por dia</h3>${barras(sv, labels, c.cor, 160, ' R$')}<div class="muted" style="margin-top:6px">Soma dos dias: ${BRL(m.inv)}, igual ao indicador de investimento.</div></div>
+      <div class="card"><h3>O que esses números significam</h3>
+        <ul style="margin:0;padding-left:18px">
+          <li>Você investiu <b>${BRL(m.inv)}</b> e gerou <b>${NUM(m.imp)}</b> impressões${m.alc == null ? '' : ` para cerca de <b>${NUM(m.alc)}</b> pessoas`}.</li>
+          <li>Cada lead custou em média <b>${DEC(m.cpl)}</b>.</li>
+          <li>${m.cpl > 60 ? 'O custo por lead está acima da meta. Estamos ajustando criativos e públicos.' : 'O custo por lead está dentro da meta.'}</li>
+        </ul>
+        <div class="muted" style="margin-top:8px">Dados demonstrativos. Integração com a conta de anúncios ainda não está conectada.</div>
+      </div>
+    </div>`;
+  } else if (aba === 'campanhas') {
+    corpo = `<div class="card" style="overflow-x:auto"><h3>Campanhas</h3><table><thead><tr><th>Campanha</th><th>Objetivo</th><th>Investimento</th><th>Resultado principal</th><th>Custo por resultado</th><th>Variação do custo</th><th>Situação</th></tr></thead><tbody>
+      ${CAMPANHAS.map((n, i) => { const o = objDe(i), xi = (() => { const m1 = met(c, String(i)), m0 = met(c, String(i), true); const cu = m => { const r = m[o.k]; return r ? (o.porMil ? m.inv / r * 1000 : m.inv / r) : null; }; return {m1, res: m1[o.k], custo: cu(m1), custoAnt: cu(m0)}; })();
+        const cl = xi.custo == null ? ['neu','Dados insuficientes'] : xi.custo > o.meta * 1.25 ? ['bad','Muita atenção'] : xi.custo > o.meta ? ['warn','Atenção'] : ['ok','Saudável'];
+        return `<tr><td>${n}</td><td>${esc(o.nome)}</td><td class="num">${BRL(xi.m1.inv)}</td><td class="num">${NUM(xi.res)} <span class="muted">${esc(o.res.toLowerCase())}</span></td><td class="num">${xi.custo == null ? '—' : DEC(xi.custo)}${o.porMil ? ' <span class="muted">por mil</span>' : ''}</td><td>${htmlVar(xi.custo, xi.custoAnt, 'desce')}</td><td><span class="pill ${cl[0]}" title="Meta de custo: ${esc(DEC(o.meta))}">${cl[1]}</span></td></tr>`; }).join('')}
+      </tbody></table><div class="muted" style="margin-top:6px">Situação comparada com a meta de custo por resultado de cada objetivo (metas fictícias).</div></div>`;
+  } else if (aba === 'criativos') {
+    const tiles = (CRIATIVOS[c.id] || CRIATIVOS.vista).map((cr, i) => {
+      const x = met(c, String(i)); const fad = x.freq > 2.4; const cl = fad ? ['warn','Sinais de fadiga'] : x.ctr > 1.2 ? ['ok','Bom desempenho'] : ['neu','Em observação'];
+      return `<div class="card"><div class="thumb" style="--c:${c.cor}">${esc(cr.formato)} · miniatura demonstrativa</div>
+        <div class="between" style="margin-top:8px"><b>${esc(cr.nome)}</b><span class="pill ${cl[0]}">${cl[1]}</span></div>
+        <div class="muted">${esc(cr.formato)} · ${esc(CAMPANHAS[i])}</div>
+        <div class="muted num" style="margin-top:6px">Investimento ${BRL(x.inv)} · Impressões ${NUM(x.imp)} · CTR ${PCT(x.ctr)} · CPC ${DEC(x.cpc)} · Frequência ${x.freq.toFixed(2).replace('.',',')}</div>
+        <div class="muted" style="margin-top:6px">${fad ? 'Justificativa: frequência acima de 2,4 com CTR em queda. Recomendação: trocar o criativo ou ampliar o público.' : 'Justificativa: desempenho dentro da faixa esperada. Recomendação: manter e observar a próxima semana.'}</div></div>`; }).join('');
+    corpo = `<div class="info">Miniaturas são ilustrações demonstrativas. Ainda não há arquivos reais de criativos.</div><div class="grid2">${tiles}</div>`;
+  } else if (aba === 'publico') {
+    // Distribuições mutuamente exclusivas sobre os leads do período (mesma fonte de met()).
+    // Quantidades somam exatamente o total e percentuais somam 100%, ambos pelo maior resto.
+    const r = rnd(seedOf(c.id + 'publico'));
+    const total = m.leads;
+    const maiorResto = (brutos, alvo) => {
+      const base = brutos.map(Math.floor);
+      const falta = alvo - base.reduce((a, b) => a + b, 0);
+      brutos.map((b, i) => ({i, resto: b - Math.floor(b)})).sort((a, b) => b.resto - a.resto || a.i - b.i).slice(0, falta).forEach(x => base[x.i]++);
+      return base;
+    };
+    const distrib = (rotulos, pesos) => {
+      const ps = pesos.reduce((a, b) => a + b, 0);
+      const qtd = maiorResto(pesos.map(p => p / ps * total), total);
+      const pct = maiorResto(qtd.map(q => q / total * 100), 100);
+      return rotulos.map((rot, i) => ({rot, qtd: qtd[i], pct: pct[i]}));
+    };
+    const blocoDist = (titulo, itens, nota) => {
+      const sq = itens.reduce((a, x) => a + x.qtd, 0), sp = itens.reduce((a, x) => a + x.pct, 0);
+      return `<div class="card"><h3>${esc(titulo)} <span class="demo">demonstrativo</span></h3>` +
+        itens.map(x => `<div style="display:grid;grid-template-columns:minmax(110px,1.2fr) 3fr minmax(92px,auto);gap:10px;align-items:center;margin:8px 0">
+          <span>${esc(x.rot)}</span>
+          <div role="img" aria-label="${esc(x.rot)}: ${esc(NUM(x.qtd))} leads, ${x.pct}%" style="background:var(--line);border-radius:4px;height:12px;overflow:hidden"><div style="width:${x.pct}%;height:100%;background:${c.cor};border-radius:4px"></div></div>
+          <span class="num" style="text-align:right">${esc(NUM(x.qtd))} · ${x.pct}%</span></div>`).join('') +
+        `<div class="muted" style="margin-top:8px">${esc(nota)} Total: ${esc(NUM(sq))} leads · ${sp}%.</div></div>`;
+    };
+    if (!total) {
+      corpo = `<div class="info">Sem leads neste período e campanha, então não há público para distribuir. Escolha um período maior.</div>`;
+    } else {
+      const rotFaixas = ['18–24','25–34','35–44','45–54','55+'];
+      const faixas = distrib(rotFaixas, rotFaixas.map(() => 0.5 + r()));
+      const seg = c.seg.toLowerCase();
+      const pf = (1 + r()) * (/clínica|farmácia|salão/.test(seg) && !/barbearia/.test(seg) ? 1.4 : 1);
+      const pm = (1 + r()) * (/barbearia|veículos/.test(seg) ? 2.2 : 1);
+      const genero = distrib(['Feminino', 'Masculino', 'Não informado'], [pf, pm, 0.08 + r() * 0.07]);
+      const [cid, uf] = c.cidade.split('-').map(s => s.trim());
+      const VIZ = {Teresina: ['Timon-MA', 'Altos-PI', 'José de Freitas-PI'], Timon: ['Teresina-PI', 'Caxias-MA', 'Matões-MA'], Floriano: ['Barão de Grajaú-MA', 'Amarante-PI', 'Oeiras-PI']};
+      const viz = VIZ[cid] || ['Cidade vizinha 1', 'Cidade vizinha 2', 'Cidade vizinha 3'];
+      const local = distrib([`${cid}-${uf}`, ...viz, 'Demais cidades'], [2.4 + r(), ...viz.map(() => 0.35 + r() * 0.5), 0.3 + r() * 0.3]);
+      corpo = `<div class="info">Base: ${esc(NUM(total))} leads do período e campanha selecionados. Dados fictícios; a plataforma de anúncios ainda não está conectada.</div>
+        <div class="grid2">${blocoDist('Gênero', genero, 'Cada lead conta em um único gênero.')}${blocoDist('Localização', local, 'Cada lead conta em uma única cidade.')}</div>
+        ${blocoDist('Faixa etária', faixas, 'Cada lead conta em uma única faixa.')}`;
+    }
+  } else if (aba === 'leads') {
+    const qualif = Math.round(m.leads * 0.82), qual = Math.round(qualif * 0.58);
+    corpo = `<div class="card"><h3>Qualificação de leads</h3>
+      <table><tbody>
+        <tr><td>Leads recebidos</td><td class="num">${NUM(m.leads)}</td></tr>
+        <tr><td>Leads avaliados</td><td class="num">${NUM(qualif)}</td></tr>
+        <tr><td>Leads qualificados</td><td class="num">${NUM(qual)}</td></tr>
+        <tr><td>Taxa de qualificação</td><td class="num">${PCT(qualif ? qual / qualif * 100 : 0)}</td></tr>
+      </tbody></table>
+      <div class="muted" style="margin-top:8px">Estimativa demonstrativa. Mensagens iniciadas não são contadas como leads.</div></div>`;
+  } else if (aba === 'reunioes') {
+    const rs = S.reunioes.filter(r => r.cli === c.nome);
+    corpo = `<div class="card"><h3>Reuniões</h3>${rs.length ? rs.map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="num">${dataBR(r.data)} às ${r.hora}</b><div class="muted">${esc(r.pauta)}</div></div>`).join('') : '<div class="muted">Nenhuma reunião agendada.</div>'}</div>`;
+  } else if (aba === 'financeiro') {
+    corpo = `<div class="card"><h3>Sua mensalidade</h3><div class="kpi"><span>Valor mensal</span><b>${BRL(c.mens)}</b></div>
+      <div style="margin-top:8px"><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></div>
+      <div class="muted" style="margin-top:8px">Mostramos apenas os dados da sua conta.</div></div>`;
+  } else if (aba === 'solicitacoes') {
+    const sol = S.solic.filter(x => x.cli === c.id);
+    corpo = `<div class="grid2"><div class="card"><h3>Nova solicitação</h3>
+      <form data-form="solic" class="ask"><input name="t" placeholder="Ex.: ajustar campanha ou reagendar reunião" required><button type="submit">Enviar solicitação</button></form></div>
+      <div class="card"><h3>Acompanhamento</h3>${sol.length ? sol.map(x => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(x.t)}</b><div class="muted">${esc(x.st)}</div></div>`).join('') : '<div class="muted">Nenhuma solicitação.</div>'}</div></div>`;
+  } else if (aba === 'mercado') {
+    corpo = `<div class="card"><h3>Inteligência de mercado <span class="demo">demonstrativo</span></h3><div class="muted">Tendências do segmento de ${esc(c.seg.toLowerCase())} em ${esc(c.cidade)}. Conteúdo fictício; a pesquisa real ainda não está conectada.</div>
+      <ul style="margin:8px 0 0;padding-left:18px"><li>Concorrentes da região investem mais em vídeos curtos neste período.</li><li>Pesquisas do público local mostram preferência por atendimento rápido pelo WhatsApp.</li></ul></div>`;
+  } else if (aba === 'planejamento') {
+    const mesAtual = new Date().toLocaleDateString('pt-BR', {month:'long'});
+    corpo = `<div class="card"><h3>Planejamento de ${esc(mesAtual)} <span class="demo">demonstrativo</span></h3>
+      <table><thead><tr><th>Meta</th><th>Planejado</th><th>Realizado</th></tr></thead><tbody>
+      <tr><td>Investimento</td><td class="num">${BRL(c.orc)}</td><td class="num">${BRL(met(c, 'todas').inv)} (período)</td></tr>
+      <tr><td>Leads</td><td class="num">${NUM(Math.round(c.orc / 60))}</td><td class="num">${NUM(met(c, 'todas').leads)} (período)</td></tr>
+      </tbody></table><div class="muted" style="margin-top:6px">Metas fictícias para demonstração.</div></div>`;
+  } else if (aba === 'estrategia') {
+    corpo = `<div class="card"><h3>Estratégia do trimestre (demonstrativa)</h3><ul style="margin:0;padding-left:18px"><li>Fortalecer a captação pelo perfil e pelas mensagens.</li><li>Manter o custo por lead abaixo de R$ 60,00.</li><li>Testar dois novos criativos por mês.</li></ul></div>`;
+  }
+  return `
+  ${ehCliente() || S.apres ? '' : `<div class="info">Você está na área de <b>${esc(c.nome)}</b> como administrador. Esta parte é compartilhada: só você e este cliente têm acesso.</div>`}
+  <div class="cli-head" style="--cc:${c.cor}">
+    <div class="mono">${esc(c.nome.split(' ').slice(0,2).map(p => p[0]).join('').toUpperCase())}</div>
+    <div style="flex:1;min-width:220px"><div style="font-size:18px;font-weight:600">${esc(c.nome)}</div><div class="muted">${esc(c.seg)} · ${esc(c.cidade)}${REAL ? '' : ' · <span class="demo" style="color:#d3deec;border-color:#d3deec">logo demonstrativa</span>'}</div></div>
+    <div class="row">
+      <label style="color:#d3deec">Período <select data-chg="periodo">${[['hoje','Hoje'],['ontem','Ontem'],['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']].map(([v,t]) => `<option value="${v}" ${S.periodo===v?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label style="color:#d3deec">Campanha <select data-chg="campanha"><option value="todas" ${S.campanha==='todas'?'selected':''}>Todas</option>${REAL ? '' : OBJETIVOS.map(o => `<optgroup label="${esc(o.nome)}">${CAMPANHAS.map((n, i) => CAMP_OBJ[i] !== o.id ? '' : `<option value="${i}" ${S.campanha===String(i)?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    </div>
+  </div>
+  <div class="tabs" role="tablist">${abas.map(([id, t]) => `<button role="tab" aria-selected="${aba===id}" class="${aba===id?'on':''}" data-act="aba" data-v="${id}">${t}</button>`).join('')}</div>
+  ${corpo}`;
+}
+
+// ===== Demais módulos de gestão =====
+function vFinanceiro() {
+  const f = financeiro(), meses = prox6();
+  const semDesp = '<div class="muted">Sem dados ainda. Depende do cadastro de despesas.</div>';
+  const rec = meses.map(() => f.prevista), desp = meses.map(() => f.despesas), lucro = meses.map(() => f.lucro);
+  const tot = f.prevista || 1;
+  return `
+  <div class="kpis">
+    <div class="card kpi"><span>Receita prevista</span><b>${BRL(f.prevista)}</b></div>
+    <div class="card kpi"><span>Receita recebida</span><b>${REAL ? '—' : BRL(f.recebida)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Receita pendente</span><b>${BRL(f.pendente)}</b></div>
+    <div class="card kpi"><span>Inadimplência</span><b>${PCT(f.inadimplencia)}</b></div>
+    <div class="card kpi"><span>Despesas${REAL ? '' : ' (estimativa)'}</span><b>${REAL ? '—' : BRL(f.despesas)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Custos com IA</span><b>${REAL ? '—' : BRL(f.custoIA)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Lucro operacional</span><b>${REAL ? '—' : BRL(f.lucro)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Margem de contribuição</span><b>${REAL ? '—' : PCT(f.margem)}</b>${semFonte}</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>${REAL ? 'Receita prevista' : 'Receita versus despesas'} (próximos 6 meses)</h3>${REAL && !f.prevista ? '' : barras(rec, meses, '#467BB4')}<div class="muted">${!REAL ? 'Despesas estimadas em 42% da receita prevista.' : f.prevista ? 'Soma das mensalidades dos clientes ativos hoje.' : 'Sem mensalidades cadastradas ainda.'}</div></div>
+    <div class="card"><h3>Projeção de lucro mensal</h3>${REAL ? semDesp : barras(lucro.map(v => Math.max(v, 0)), meses, '#23804e')}</div>
+  </div>
+  <div class="card" style="overflow-x:auto"><h3>Distribuição de receita por cliente</h3>
+    <table><thead><tr><th>Cliente</th><th>Mensalidade</th><th>Participação</th><th>Situação</th></tr></thead><tbody>
+    ${ativos().map(c => `<tr><td>${esc(c.nome)}</td><td class="num">${BRL(c.mens)}</td><td class="num">${PCT(c.mens / tot * 100)}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td></tr>`).join('')}
+    </tbody></table></div>
+  ${REAL ? '' : '<div class="row"><button data-act="simular-pagamento">Simular registro de pagamento</button><span class="muted">Simulação local. Nenhum pagamento real é registrado.</span></div>'}`;
+}
+function vCrm() {
+  const ganhos = S.opps.filter(o => o.etapa === 'Contrato fechado' || o.etapa === 'Cliente ativo');
+  const abertos = S.opps.filter(o => o.etapa !== 'Oportunidade perdida' && o.etapa !== 'Cliente ativo');
+  const conv = S.opps.length ? ganhos.length / S.opps.length * 100 : 0;
+  const ticket = S.opps.length ? S.opps.reduce((s, o) => s + o.valor, 0) / S.opps.length : 0;
+  const potencial = abertos.reduce((s, o) => s + o.valor, 0);
+  return `
+  <div class="kpis">
+    <div class="card kpi"><span>Taxa de conversão</span><b>${PCT(conv)}</b></div>
+    <div class="card kpi"><span>Ticket médio</span><b>${BRL(ticket)}</b></div>
+    <div class="card kpi"><span>Receita potencial em aberto</span><b>${BRL(potencial)}</b></div>
+  </div>
+  <form class="card row" data-form="add-opp">
+    <label>Nome da oportunidade <input name="nome" required></label>
+    <label>Cliente ou prospect <input name="cli"></label>
+    <label>Valor mensal (R$) <input name="valor" type="number" min="0" step="${REAL ? '0.01' : '10'}" required></label>
+    <button type="submit">Criar oportunidade</button>
+  </form>
+  <div class="kanban">
+    ${ETAPAS.map(e => `<div class="col"><b style="font-size:12px">${e}</b>
+      ${S.opps.filter(o => o.etapa === e).map(o => `<div class="opp"><div>${esc(o.nome)}</div><div class="muted">${esc(o.cli)} · ${BRL(o.valor)}</div>
+        <label style="margin-top:6px">Mover para <select data-chg="mover" data-id="${o.id}">${ETAPAS.map(x => `<option ${x===o.etapa?'selected':''}>${x}</option>`).join('')}</select></label></div>`).join('')}
+    </div>`).join('')}
+  </div>`;
+}
+function vContratosAntigo() {
+  const grupo = (titulo, lista) => `<div class="card"><h3>${titulo} <span class="muted">(${lista.length})</span></h3>
+    ${lista.length ? lista.map(c => `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <div class="between"><b>${esc(c.cli)}</b><span class="pill neu">${esc(c.status)}</span></div>
+      <div class="muted">${esc(c.modelo)} · ${BRL(c.valor)} · vigência até ${dataBR(c.fim)}</div>
+      <div class="row" style="margin-top:6px"><button class="sec" data-act="preview-contrato" data-id="${c.id}">Pré-visualizar</button>
+      ${c.status === 'Em elaboração' ? `<button class="sec" data-act="ativar-contrato" data-id="${c.id}">Marcar como ativo</button>` : ''}</div></div>`).join('') : '<div class="muted">Nenhum contrato nesta categoria.</div>'}</div>`;
+  const ats = S.contratos.filter(c => c.status === 'Ativo' && diffDias(c.fim, hojeISO()) > 60);
+  const elab = S.contratos.filter(c => c.status === 'Em elaboração');
+  const venc = S.contratos.filter(c => c.status === 'Ativo' && diffDias(c.fim, hojeISO()) <= 60);
+  return `<div class="banner">Modelos demonstrativos, sujeitos à revisão jurídica antes de uso real. Não há geração de PDF nem assinatura nesta pré-visualização.</div>
+  <div class="grid2">${grupo('Contratos ativos', ats)}${grupo('Em elaboração', elab)}${grupo('Próximos do vencimento', venc)}${grupo('Renovações e histórico', S.contratos.filter(c => c.status === 'Ativo'))}</div>`;
+}
+function vAgenda() {
+  const ord = [...S.reunioes].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  return `<div class="banner">Visualização em lista. Calendário diário, semanal e mensal, bem como Google Calendar e Meet, ainda não estão implementados.</div>
+  <form class="card row" data-form="add-reuniao">
+    <label>Data <input type="date" name="data" required></label>
+    <label>Horário <input type="time" name="hora" value="10:00" required></label>
+    <label>Cliente <select name="cli">${S.clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</select></label>
+    <label>Pauta <input name="pauta" style="min-width:260px"></label>
+    <button type="submit">Cadastrar reunião</button>
+  </form>
+  <div class="card">${ord.length ? ord.map(r => `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)">
+    <div><b class="num">${dataBR(r.data)} ${esc(r.hora)}</b> · ${esc(r.cli)}<div class="muted">${esc(r.pauta)}</div></div>
+    <button class="sec" data-act="del-reuniao" data-id="${r.id}">Remover</button></div>`).join('') : '<div class="muted">Nenhuma reunião cadastrada.</div>'}</div>`;
+}
+function vTarefas() {
+  const f = S.filtroTarefa || 'todas';
+  const lista = S.tarefas.filter(t => f === 'todas' || (f === 'pendentes' && !t.feita) || (f === 'concluidas' && t.feita) || (f === 'atrasadas' && !t.feita && diffDias(t.prazo, hojeISO()) < 0));
+  return `
+  <div class="row">${['todas','pendentes','atrasadas','concluidas'].map(x => `<button class="${f===x?'on':'sec'}" data-act="filtro-tarefa" data-v="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div>
+  <form class="card row" data-form="add-task">
+    <label>Tarefa <input name="t" required style="min-width:240px"></label>
+    <label>Cliente <select name="cli">${S.clientes.map(c => `<option>${esc(c.nome)}</option>`).join('')}</select></label>
+    <label>Responsável <input name="resp" value="Equipe"></label>
+    <label>Prioridade <select name="pri"><option>alta</option><option selected>média</option><option>baixa</option></select></label>
+    <label>Prazo <input type="date" name="prazo" value="${hojeISO(3)}"></label>
+    <button type="submit">Criar tarefa</button>
+  </form>
+  <div class="card">${lista.length ? lista.map(t => { const atras = !t.feita && diffDias(t.prazo, hojeISO()) < 0; return `
+    <div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <label style="display:flex;gap:8px;align-items:start"><input type="checkbox" data-chg="feita" data-id="${t.id}" ${t.feita?'checked':''}>
+        <span style="${t.feita?'text-decoration:line-through;color:var(--mut)':''}"><b>${esc(t.t)}</b><br><span class="muted">${esc(t.cli)} · ${esc(t.resp)} · origem: ${esc(t.origem)}</span></span></label>
+      <div class="row"><span class="pill ${t.pri==='alta'?'bad':t.pri==='média'?'warn':'neu'}">${esc(t.pri)}</span>
+      <span class="pill ${atras?'bad':'neu'} num">${dataBR(t.prazo)}${atras?' · atrasada':''}</span></div>
+    </div>`; }).join('') : '<div class="muted">Nenhuma tarefa neste filtro.</div>'}</div>`;
+}
+function vIA() {
+  return `
+  <div class="banner">Nenhuma inteligência artificial está conectada. Status, consumo e custos abaixo são campos de demonstração.</div>
+  <div class="grid2">${IAS.map(i => `<div class="card"><div class="between"><b>${i.n}</b><span class="pill neu">Não conectada</span></div>
+    <div class="muted">${i.f}</div><div class="muted" style="margin-top:8px">Consumo e custo: indisponíveis · Histórico de tarefas: vazio</div></div>`).join('')}</div>
+  <div class="card"><h3>LB AI Bridge (fluxo demonstrativo)</h3>
+    <div class="flow"><div>Produção</div><i>→</i><div>Auditoria</div><i>→</i><div>Correção</div><i>→</i><div>Aprovação humana</div></div>
+    <div class="muted" style="margin-top:8px">Mostra o fluxo planejado. A ponte ainda não está em operação.</div></div>`;
+}
+function vIntegracoes() {
+  return `<div class="banner">Nenhuma integração está conectada. Conexões reais exigem autorização, credenciais próprias e contas reais, e não são feitas por esta pré-visualização.</div>
+  <div class="card" style="overflow-x:auto"><table><thead><tr><th>Integração</th><th>Status</th><th>Última sincronização</th><th>Permissões</th></tr></thead><tbody>
+  ${INTEGRACOES.map(i => `<tr><td>${i}</td><td><span class="pill neu">Não conectada</span></td><td class="muted">Nunca</td><td class="muted">Nenhuma concedida</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function vConfig() {
+  return `<div class="grid2">
+    <div class="card"><h3>Perfil</h3><div>Lucas Barros</div><div class="muted">Administrador (demonstrativo)</div></div>
+    <div class="card"><h3>Dados desta pré-visualização</h3><div class="muted">Clientes, tarefas, oportunidades e contratos ficam salvos apenas neste navegador. Dados fictícios.</div>
+      <div class="row" style="margin-top:10px"><button class="sec" data-act="restaurar">${S.confirmaRestaurar ? 'Confirmar restauração' : 'Restaurar dados demonstrativos'}</button></div></div>
+    <div class="card"><h3>Backup</h3><div class="muted">Exportação não está disponível nesta pré-visualização.</div></div>
+    <div class="card"><h3>Segurança</h3><div class="muted">Sem autenticação real. Perfis, permissões e histórico de atividades estão no backend em desenvolvimento.</div></div>
+  </div>`;
+}
+/* ===== Central de contratos: gerador a partir do modelo oficial =====
+   Dados do contratado (Lucas Barros) ficam na área protegida da aplicação definitiva. Não há dado pessoal real aqui. */
+const CONTRATADO_PROTEGIDO = {nome:'[contratado: dados na área protegida]', nacionalidade:'[protegido]', estadoCivil:'[protegido]', profissao:'prestador de serviços de gestão de tráfego pago', cpf:'[protegido]', endereco:'[protegido]', email:'[protegido]', telefone:'[protegido]', pix:'[protegido]'};
+const DRAFT_PADRAO = {cliId:'', tipo:'CNPJ', razao:'', doc:'', representante:'', endereco:'', numero:'', complemento:'', bairro:'', cep:'', cidade:'Teresina', uf:'PI', email:'', telefone:'', ...(REAL ? {valorMensal:'', prazoMeses:'', inicio:'', diaVenc:'', primeiroPag:''} : {valorMensal:1590, prazoMeses:3, inicio:'2026-10-06', diaVenc:6, primeiroPag:'2026-10-06'}), formaPag:'Pix', comarca:'Teresina – PI', cidadeEmissao:'Teresina – PI'};
+const MESES_EXT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const UN_EXT = ['','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const DZ_EXT = ['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const CT_EXT = ['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+function ate999(n) { if (!n) return ''; if (n === 100) return 'cem'; const c = Math.floor(n / 100), r = n % 100, p = []; if (c) p.push(CT_EXT[c]); if (r) { if (r < 20) p.push(UN_EXT[r]); else { const d = Math.floor(r / 10), u = r % 10; p.push(DZ_EXT[d] + (u ? ' e ' + UN_EXT[u] : '')); } } return p.join(' e '); }
+function porExtenso(valor) {
+  const n = Math.round(Number(valor || 0) * 100) / 100, reais = Math.floor(n), cent = Math.round((n - reais) * 100);
+  let s;
+  if (reais === 0) s = 'zero real';
+  else { const mi = Math.floor(reais / 1e6), mil = Math.floor((reais % 1e6) / 1000), res = reais % 1000, p = []; if (mi) p.push(ate999(mi) + (mi === 1 ? ' milhão' : ' milhões')); if (mil) p.push(mil === 1 ? 'mil' : ate999(mil) + ' mil'); if (res) p.push(ate999(res)); s = p.join(' ') + (reais === 1 ? ' real' : ' reais'); }
+  if (cent) s += ' e ' + ate999(cent) + (cent === 1 ? ' centavo' : ' centavos');
+  return s;
+}
+const numeroExt = n => ['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze'][n] || String(n);
+// Convenção do modelo original: início + prazo em meses, com ajuste ao último dia do mês de destino.
+function addMeses(iso, n) { const [y, m, d] = iso.split('-').map(Number); const ult = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + n, Math.min(d, ult))).toISOString().slice(0, 10); }
+function dataExtenso(iso) { const [y, m, d] = iso.split('-').map(Number); return d + ' de ' + MESES_EXT[m - 1] + ' de ' + y; }
+function hojeBrasilia() { return new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date()); }
+const fmt2 = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function contratanteDe(c) {
+  const [cid, uf] = c.cidade.split('-');
+  // Trocar de cliente limpa os campos do anterior; o que não está no cadastro fica em branco para preencher.
+  if (REAL) return {cliId: c.id, razao: c.nome, doc: '', representante: '', endereco: '', numero: '', complemento: '', bairro: '', cep: '', cidade: cid.trim().replace(/^—$/, ''), uf: (uf || '').trim(), email: '', telefone: '', valorMensal: c.mens || ''};
+  return {cliId: c.id, razao: c.nome + ' LTDA (dados fictícios)', tipo: 'CNPJ', doc: '00.000.000/0001-00', representante: 'Representante fictício', endereco: 'Rua Exemplo', numero: '100', complemento: '', bairro: 'Centro', cep: '00000-000', cidade: cid.trim(), uf: (uf || '').trim(), email: 'contato@exemplo.invalid', telefone: '(00) 00000-0000'};
+}
+function faltantes(d) {
+  const req = [['cliId','cliente cadastrado'],['razao','razão social ou nome'],['doc','CNPJ ou CPF'],['endereco','endereço'],['numero','número'],['bairro','bairro'],['cep','CEP'],['cidade','cidade'],['uf','UF'],['email','e-mail'],['telefone','telefone'],['inicio','início da vigência'],['primeiroPag','data do primeiro pagamento'],['formaPag','forma de pagamento'],['comarca','comarca'],['cidadeEmissao','cidade de emissão']];
+  const f = req.filter(([k]) => !String(d[k] || '').trim()).map(x => x[1]);
+  if (!(Number(d.valorMensal) > 0)) f.push('valor mensal');
+  if (!(Number.isInteger(Number(d.prazoMeses)) && Number(d.prazoMeses) > 0)) f.push('prazo em meses');
+  if (!(Number(d.diaVenc) >= 1 && Number(d.diaVenc) <= 31)) f.push('dia de vencimento');
+  return f;
+}
+function docHTML(d, emissao) {
+  const P = CONTRATADO_PROTEGIDO;
+  const mensal = Number(d.valorMensal) || 0, prazo = Number(d.prazoMeses) || 0, total = mensal * prazo;
+  const fim = d.inicio && prazo ? addMeses(d.inicio, prazo) : '';
+  const pj = d.tipo !== 'CPF';
+  const x = v => v ? esc(v) : '<span class="pend">[pendente]</span>';
+  const end = `${x(d.endereco)}, nº ${x(d.numero)}${d.complemento ? ', ' + esc(d.complemento) : ''}, bairro ${x(d.bairro)}, CEP ${x(d.cep)}, ${x(d.cidade)} – ${x(d.uf)}`;
+  const H = t => `<h4>${t}</h4>`, Pp = t => `<p>${t}</p>`, L = items => `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+  const qual = pj ? `pessoa jurídica de direito privado, inscrita no CNPJ sob o nº ${x(d.doc)}` : `pessoa física, inscrita no CPF sob o nº ${x(d.doc)}`;
+  return `
+  <div class="cover"><img src="../assets/logo-lb.png" alt="Logotipo LB"><h2>CONTRATO DE PRESTAÇÃO<br>DE SERVIÇOS</h2><p class="cs">Gestão de Tráfego Pago · Meta Ads</p>
+    <div class="cp"><small>CONTRATANTE</small><b>${x(d.razao)}</b><small>CONTRATADO</small><b>${esc(P.nome)}</b></div>
+    <p class="cd">${x(d.cidadeEmissao)} | ${emissao ? dataExtenso(emissao) : '[data de emissão]'}</p></div>
+  <div class="pg">
+  <p class="tt">CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE GESTÃO DE TRÁFEGO PAGO</p>
+  ${Pp('Pelo presente instrumento particular, as partes abaixo qualificadas resolvem celebrar o presente Contrato de Prestação de Serviços, que se regerá pelas cláusulas e condições seguintes e, no que couber, pelos artigos 421, 422 e 593 e seguintes do Código Civil brasileiro.')}
+  ${H('CLÁUSULA 1ª – DAS PARTES')}
+  ${Pp(`<b>CONTRATANTE</b>: ${x(d.razao)}, ${qual}, com sede na ${end}, e-mail ${x(d.email)}, telefone ${x(d.telefone)}${d.representante ? ', neste ato representada por ' + esc(d.representante) : ''}, doravante denominada simplesmente CONTRATANTE.`)}
+  ${Pp(`<b>CONTRATADO</b>: ${esc(P.nome)}, ${P.nacionalidade}, ${P.estadoCivil}, ${P.profissao}, inscrito no CPF sob o nº ${P.cpf}, residente e domiciliado na ${P.endereco}, e-mail ${P.email}, telefone ${P.telefone}, doravante denominado simplesmente CONTRATADO.`)}
+  ${H('CLÁUSULA 2ª – DO OBJETO')}
+  ${Pp('2.1. O presente contrato tem por objeto a prestação, pelo CONTRATADO, de serviços de gestão de tráfego pago em favor da CONTRATANTE, compreendendo o planejamento, a criação, a configuração, a veiculação, o monitoramento e a otimização de campanhas de anúncios pagos na plataforma Meta Ads (Facebook e Instagram).')}
+  ${Pp('2.2. Integram o escopo dos serviços:')}
+  ${L(['a) planejamento estratégico das campanhas, definição de públicos, segmentações e funis;','b) configuração técnica das contas de anúncio, pixels, eventos de conversão e integrações;','c) criação e gestão das campanhas, conjuntos de anúncios e anúncios;','d) acompanhamento e otimização contínua de desempenho e investimento;','e) relatório mensal de resultados com as principais métricas e recomendações;','f) uma reunião mensal de alinhamento, presencial ou por videochamada.'])}
+  ${Pp('2.3. Não integram o escopo deste contrato, salvo aditivo escrito: produção audiovisual profissional (fotos e vídeos), desenvolvimento de sites e landing pages, gestão de redes sociais orgânicas, atendimento comercial aos leads gerados e criação de identidade visual.')}
+  ${H('CLÁUSULA 3ª – DA VERBA DE MÍDIA (INVESTIMENTO EM TRÁFEGO)')}
+  ${Pp('3.1. O valor da verba de mídia (orçamento de anúncios) será definido em comum acordo entre as partes no início da operação e formalizado por escrito (e-mail ou aplicativo de mensagens), podendo ser ajustado mediante alinhamento entre as partes.')}
+  ${Pp('3.2. A verba de mídia será custeada exclusivamente pela CONTRATANTE, paga diretamente às plataformas de anúncios por meio de cartão ou forma de pagamento de sua titularidade, e não se confunde com a remuneração do CONTRATADO prevista na Cláusula 4ª.')}
+  ${Pp('3.3. O CONTRATADO não se responsabiliza por cobranças, bloqueios, reprovações de anúncios ou políticas internas das plataformas, obrigando-se, contudo, a adotar as melhores práticas para prevenir tais ocorrências e a auxiliar a CONTRATANTE na resolução delas.')}
+  ${H('CLÁUSULA 4ª – DO PREÇO E DA FORMA DE PAGAMENTO')}
+  ${Pp(`4.1. Pela prestação dos serviços, a CONTRATANTE pagará ao CONTRATADO a remuneração mensal de R$ ${fmt2(mensal)} (${porExtenso(mensal)}), totalizando R$ ${fmt2(total)} (${porExtenso(total)}) pelos ${prazo} (${numeroExt(prazo)}) meses de vigência.`)}
+  ${Pp(`4.2. O pagamento será efetuado até o dia ${String(d.diaVenc).padStart(2, '0')} de cada mês, por meio de ${x(d.formaPag)}${String(d.formaPag).toLowerCase() === 'pix' ? `, na chave ${P.pix} (CPF) de titularidade do CONTRATADO` : ''}, vencendo-se a primeira parcela em ${d.primeiroPag ? dataBRh(d.primeiroPag) : '[pendente]'}.`)}
+  ${Pp('4.3. O atraso no pagamento sujeitará a CONTRATANTE a multa de 2% (dois por cento) sobre o valor devido, juros de mora de 1% (um por cento) ao mês, pro rata die, e correção monetária pelo IPCA/IBGE.')}
+  ${Pp('4.4. O atraso superior a 15 (quinze) dias autoriza o CONTRATADO a suspender a execução dos serviços, mediante comunicação prévia, até a regularização, sem prejuízo da exigibilidade das parcelas vencidas.')}
+  ${H('CLÁUSULA 5ª – DO PRAZO E DA VIGÊNCIA')}
+  ${Pp(`5.1. O presente contrato vigorará pelo prazo determinado de ${prazo} (${numeroExt(prazo)}) meses, com início em ${d.inicio ? dataExtenso(d.inicio) : '[pendente]'} e término em ${fim ? dataExtenso(fim) : '[pendente]'}.`)}
+  ${Pp('5.2. A renovação dependerá de novo acordo escrito entre as partes, vedada a prorrogação automática.')}
+  ${H('CLÁUSULA 6ª – DAS OBRIGAÇÕES DO CONTRATADO')}
+  ${L(['a) executar os serviços com diligência, técnica e boa-fé, conforme as melhores práticas de mercado;','b) zelar pelo bom uso da verba de mídia, buscando eficiência do investimento;','c) entregar o relatório mensal de resultados até o 5º (quinto) dia útil do mês subsequente;','d) manter a CONTRATANTE informada sobre alterações relevantes nas campanhas;','e) guardar sigilo sobre informações e dados a que tiver acesso;','f) utilizar os acessos concedidos exclusivamente para a execução deste contrato.'])}
+  ${H('CLÁUSULA 7ª – DAS OBRIGAÇÕES DA CONTRATANTE')}
+  ${L(['a) efetuar os pagamentos nas condições pactuadas;','b) conceder e manter os acessos necessários (Gerenciador de Negócios, contas de anúncio, site, WhatsApp Business e demais ferramentas);','c) disponibilizar materiais, informações e criativos solicitados em até 3 (três) dias úteis;','d) aprovar ou reprovar campanhas e anúncios em até 2 (dois) dias úteis, sob pena de o prazo de veiculação ser prorrogado na mesma proporção do atraso;','e) manter forma de pagamento válida junto às plataformas para custeio da verba de mídia;','f) realizar o atendimento comercial dos leads e oportunidades gerados pelas campanhas.'])}
+  ${H('CLÁUSULA 8ª – DA NATUREZA DA OBRIGAÇÃO E DOS RESULTADOS')}
+  ${Pp('8.1. As partes reconhecem que os serviços de tráfego pago constituem obrigação de meio, e não de resultado, estando o desempenho das campanhas sujeito a variáveis alheias ao controle do CONTRATADO, tais como algoritmos e políticas das plataformas, sazonalidade, concorrência, oferta, preço e capacidade de atendimento da CONTRATANTE.')}
+  ${Pp('8.2. Metas e indicadores eventualmente definidos entre as partes terão natureza referencial e de acompanhamento, não caracterizando promessa ou garantia de resultado.')}
+  ${H('CLÁUSULA 9ª – DA CONFIDENCIALIDADE')}
+  ${Pp('9.1. As partes obrigam-se a manter sigilo sobre todas as informações confidenciais a que tiverem acesso em razão deste contrato, incluindo dados comerciais, estratégias, métricas, senhas e acessos, obrigação que permanecerá vigente por 2 (dois) anos após o término da relação contratual.')}
+  ${H('CLÁUSULA 10ª – DA PROTEÇÃO DE DADOS PESSOAIS (LGPD)')}
+  ${Pp('10.1. As partes comprometem-se a observar a Lei nº 13.709/2018 (LGPD) no tratamento de dados pessoais decorrente deste contrato, especialmente os dados de leads captados pelas campanhas, utilizando-os exclusivamente para as finalidades aqui previstas.')}
+  ${Pp('10.2. Encerrado o contrato, o CONTRATADO devolverá ou eliminará os dados pessoais tratados por força desta relação, salvo obrigação legal de guarda.')}
+  ${H('CLÁUSULA 11ª – DA PROPRIEDADE INTELECTUAL E DOS ACESSOS')}
+  ${Pp('11.1. As contas de anúncio, o Gerenciador de Negócios, os públicos, os pixels e o histórico de campanhas pertencem à CONTRATANTE e permanecerão sob sua titularidade após o término do contrato.')}
+  ${Pp('11.2. Os criativos e materiais produzidos pelo CONTRATADO e efetivamente pagos poderão ser utilizados livremente pela CONTRATANTE. Metodologias, processos e know-how do CONTRATADO permanecem de sua propriedade exclusiva.')}
+  ${Pp('11.3. O CONTRATADO poderá mencionar a CONTRATANTE em seu portfólio e divulgar resultados de forma agregada e não sensível, salvo manifestação contrária por escrito da CONTRATANTE.')}
+  ${H('CLÁUSULA 12ª – DA RESCISÃO')}
+  ${Pp('12.1. Qualquer das partes poderá rescindir o presente contrato, sem justa causa, mediante aviso prévio escrito de 30 (trinta) dias, permanecendo devidos os valores proporcionais aos serviços prestados até o encerramento.')}
+  ${Pp('12.2. A rescisão imotivada antes do término da vigência sujeitará a parte que lhe der causa ao pagamento de multa compensatória de 20% (vinte por cento) sobre o valor das parcelas remanescentes do contrato.')}
+  ${Pp('12.3. O contrato poderá ser rescindido de pleno direito, por justa causa e sem multa para a parte inocente, em caso de descumprimento de obrigação essencial não sanado em 10 (dez) dias após notificação escrita.')}
+  ${Pp('12.4. Rescindido o contrato, o CONTRATADO transferirá à CONTRATANTE, em até 5 (cinco) dias úteis, os acessos e ativos digitais indicados na Cláusula 11ª.')}
+  ${H('CLÁUSULA 13ª – DAS DISPOSIÇÕES GERAIS')}
+  ${Pp('13.1. Este contrato não estabelece vínculo empregatício, societário ou de representação entre as partes, sendo o CONTRATADO profissional autônomo, responsável por seus encargos fiscais e previdenciários.')}
+  ${Pp('13.2. A tolerância quanto ao descumprimento de qualquer cláusula não implicará novação ou renúncia de direitos.')}
+  ${Pp('13.3. As comunicações entre as partes serão válidas quando realizadas por escrito, inclusive por e-mail ou WhatsApp, nos contatos indicados na Cláusula 1ª.')}
+  ${Pp('13.4. É vedada a cessão deste contrato a terceiros sem anuência prévia e escrita da outra parte.')}
+  ${Pp('13.5. Este instrumento poderá ser assinado eletronicamente, reconhecendo as partes a validade jurídica das assinaturas eletrônicas, nos termos da legislação aplicável.')}
+  ${H('CLÁUSULA 14ª – DO FORO')}
+  ${Pp(`14.1. As partes elegem o foro da Comarca de ${x(d.comarca)}, com renúncia expressa a qualquer outro, por mais privilegiado que seja, para dirimir quaisquer controvérsias oriundas deste contrato.`)}
+  ${Pp(`E, por estarem justas e contratadas, as partes assinam o presente instrumento em 2 (duas) vias de igual teor e forma, na presença das 2 (duas) testemunhas abaixo, nos termos do art. 784, inciso III, do Código de Processo Civil.`)}
+  <p>${x(d.cidadeEmissao)}, ${emissao ? dataExtenso(emissao) : '[data de emissão]'}.</p>
+  <div class="ass"><div><div class="ln"></div><b>${x(d.razao)}</b><br><small>CONTRATANTE · ${x(d.doc)}</small></div>
+    <div><div class="ln"></div><b>${esc(P.nome)}</b><br><small>CONTRATADO · CPF ${P.cpf}</small></div></div>
+  <div class="test"><div><b>TESTEMUNHA 1</b><div class="ln" style="margin-top:14px"></div>Nome:<br>CPF:</div><div><b>TESTEMUNHA 2</b><div class="ln" style="margin-top:14px"></div>Nome:<br>CPF:</div></div>
+  </div>`;
+}
+function dataBRh(iso) { return iso.split('-').reverse().join('/'); }
+function statusDoc(doc) {
+  const v = doc.versoes[doc.versoes.length - 1], hoje = hojeBrasilia();
+  if (!doc.assinatura) return doc.status;
+  const ini = v.dados.inicio, fim = addMeses(ini, Number(v.dados.prazoMeses));
+  if (hoje > fim) return 'Encerrado';
+  if (diffDias(fim, hoje) <= 60) return 'Próximo do vencimento';
+  if (hoje >= ini) return 'Em vigência';
+  return 'Assinado';
+}
+function vContratos() {
+  if (S.docEdit) return editorDoc();
+  const docs = S.docs || [];
+  const estados = ['Rascunho','Aguardando revisão','Aguardando assinatura','Assinado','Em vigência','Próximo do vencimento','Encerrado','Rescindido'];
+  return `
+  <div class="between"><div class="legend">${estados.map(e => `<span class="pill neu">${e}<b>${docs.filter(d => statusDoc(d) === e).length}</b></span>`).join('')}</div>
+    <button data-act="doc-novo">+ Novo contrato</button></div>
+  ${DOC_MSG ? `<div class="banner">${DOC_MSG}</div>` : ''}
+  <div class="banner">Documentos emitidos não são sobrescritos: cada alteração gera nova versão. Assinaturas aqui são registros manuais demonstrativos, não assinaturas eletrônicas.</div>
+  ${docs.length ? docs.map(d => { const v = d.versoes[d.versoes.length - 1]; return `
+    <div class="card">
+      <div class="between"><b>${esc(d.numero)} · ${esc(v.dados.razao)}</b><span class="pill neu">${statusDoc(d)}</span></div>
+      <div class="muted">Versão ${v.n} · emitida em ${dataExtenso(v.dataEmissao)} · ${BRL(v.dados.valorMensal)}/mês · ${v.dados.prazoMeses} meses · término ${dataBRh(addMeses(v.dados.inicio, Number(v.dados.prazoMeses)))}${d.assinatura ? ' · registro manual em ' + dataBRh(d.assinatura.data) : ''}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="sec" data-act="doc-ver" data-id="${d.id}">${S.docVer === d.id ? 'Ocultar' : 'Visualizar'}</button>
+        ${DL ? `<button class="sec" data-act="doc-pdf" data-id="${d.id}">Baixar PDF</button>` : ''}
+        <button class="sec" data-act="doc-editar" data-id="${d.id}">Nova versão</button>
+        ${d.assinatura ? '' : `<button class="sec" data-act="doc-assinar" data-id="${d.id}">Registrar assinatura</button>`}
+        <button class="sec" data-act="doc-renovar" data-id="${d.id}">Duplicar para renovação</button>
+      </div>
+      ${S.docVer === d.id ? `<div class="doc" style="margin-top:12px">${docHTML(v.dados, v.dataEmissao)}</div>` : ''}
+    </div>`; }).join('') : '<div class="card muted">Nenhum contrato emitido nesta prévia. Clique em "Novo contrato" para começar.</div>'}`;
+}
+function editorDoc() {
+  const d = S.docDraft || {...DRAFT_PADRAO};
+  const f = faltantes(d);
+  const total = (Number(d.valorMensal) || 0) * (Number(d.prazoMeses) || 0);
+  const fim = d.inicio && Number(d.prazoMeses) ? addMeses(d.inicio, Number(d.prazoMeses)) : '—';
+  const campo = (k, label, type = 'text', extra = '') => `<label>${label}<input data-doc="${k}" type="${type}" value="${esc(d[k] ?? '')}" ${extra}></label>`;
+  return `
+  <div class="between"><div><h3 style="margin:0">${S.docEdit === 'novo' ? 'Novo contrato' : 'Nova versão de contrato'}</h3><div class="muted">Modelo oficial de prestação de serviços de gestão de tráfego pago</div></div>
+    <button class="sec" data-act="doc-voltar">Voltar à lista</button></div>
+  <div class="banner">Dados fixos do contratado (nome, documento, endereço e Pix) ficam na área protegida da aplicação definitiva e não aparecem nesta prévia pública.</div>
+  <div class="grid2" style="grid-template-columns:minmax(300px,380px) 1fr;align-items:start">
+    <div class="card" style="display:grid;gap:12px">
+      <label>Cliente cadastrado<select data-doc="cli"><option value="">Selecione</option>${S.clientes.map(c => `<option value="${c.id}" ${d.cliId === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
+      <h3>Contratante</h3>
+      <label>Tipo<select data-doc="tipo"><option ${d.tipo !== 'CPF' ? 'selected' : ''}>CNPJ</option><option ${d.tipo === 'CPF' ? 'selected' : ''}>CPF</option></select></label>
+      ${campo('razao', 'Razão social ou nome')}
+      ${campo('doc', d.tipo === 'CPF' ? 'CPF' : 'CNPJ')}
+      ${campo('representante', 'Representante legal (quando aplicável)')}
+      ${campo('endereco', 'Endereço')}
+      <div class="row">${campo('numero', 'Número')}${campo('complemento', 'Complemento')}</div>
+      ${campo('bairro', 'Bairro')}
+      <div class="row">${campo('cep', 'CEP')}${campo('cidade', 'Cidade')}${campo('uf', 'UF')}</div>
+      ${campo('email', 'E-mail', 'email')}
+      ${campo('telefone', 'Telefone')}
+      <h3>Condições comerciais</h3>
+      <div class="row">${campo('valorMensal', 'Valor mensal (R$)', 'number', 'step="0.01" min="0"')}${campo('prazoMeses', 'Prazo (meses)', 'number', 'min="1" step="1"')}</div>
+      <div class="row">${campo('inicio', 'Início da vigência', 'date')}${campo('diaVenc', 'Dia de vencimento', 'number', 'min="1" max="31"')}</div>
+      ${campo('primeiroPag', 'Data do primeiro pagamento', 'date')}
+      ${campo('formaPag', 'Forma de pagamento')}
+      ${campo('comarca', 'Comarca (foro)')}
+      ${campo('cidadeEmissao', 'Cidade de emissão')}
+      <div id="doc-estado" style="display:grid;gap:12px"><div class="info">Valor total: <b class="num">R$ ${fmt2(total)}</b> (${porExtenso(total)})<br>Término calculado: <b>${fim === '—' ? '—' : dataBRh(fim)}</b></div>
+      ${d.tipo === 'CPF' ? '<div class="banner">A cláusula 1ª menciona pessoa jurídica. Para CPF, a redação precisa de revisão jurídica antes da emissão.</div>' : ''}
+      ${String(d.formaPag).toLowerCase() !== 'pix' && d.formaPag ? '<div class="banner">Forma de pagamento diferente de Pix: a cláusula 4.2 é redigida para Pix e precisa de revisão.</div>' : ''}
+      ${f.length ? `<div class="banner" role="alert">Campos obrigatórios pendentes: ${f.join(', ')}.</div>` : '<div class="info">Todos os campos obrigatórios estão preenchidos.</div>'}
+      <div class="row"><button data-act="doc-emitir" ${f.length ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>Emitir contrato</button>${DL ? `<button class="sec" data-act="doc-pdf-rascunho" ${f.length ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>Baixar PDF da prévia</button>` : ''}<button class="sec" data-act="doc-voltar">Cancelar</button></div>
+      <div class="muted">Download em PDF não está disponível nesta prévia. A emissão registra o documento no histórico.</div></div>
+    </div>
+    <div><div class="between" style="margin-bottom:8px"><b>Pré-visualização</b><span class="demo">versão completa</span></div>
+      <div class="doc" id="doc-out">${docHTML(d, hojeBrasilia())}</div></div>
+  </div>`;
+}
+
+/* ===== Geração de PDF do contrato (texto e cláusulas vêm do mesmo HTML da pré-visualização) ===== */
+let DL = null;           // capacidade de download; null = indisponível nesta visualização
+let DOC_MSG = '';        // mensagem transitória da central de contratos
+(function ativarDownloads() {
+  // Fora da Claude (site próprio): download comum do navegador.
+  if (!(window.claude && window.claude.use)) {
+    DL = { save: async ({filename, data}) => {
+      const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: 'application/pdf'}));
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } };
+    return;
+  }
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d || null; if (S && S.sessao) render(); }).catch(() => {}); } catch (e) {}
+})();
+const PDF_W = 595.28, PDF_H = 841.89, PDF_M = 60, PDF_TOPO = 96, PDF_BASE = 74;
+const PDF_COR = {navy:'0.039 0.114 0.216', texto:'0.106 0.141 0.188', branco:'1 1 1', cinza:'0.42 0.46 0.52', prata:'0.79 0.83 0.88'};
+const WIN_ANSI = {0x2013:0x96, 0x2014:0x97, 0x2022:0x95, 0x2026:0x85, 0x201C:0x93, 0x201D:0x94, 0x2018:0x91, 0x2019:0x92};
+function pdfStr(s) {
+  let out = '';
+  for (const ch of String(s)) { const c = ch.codePointAt(0); const code = c < 256 ? c : (WIN_ANSI[c] ?? 63); out += String.fromCharCode(code); }
+  return out.replace(/[\\()]/g, m => '\\' + m);
+}
+function latin1(s) { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; }
+function larguraEst(txt, size, bold) { return txt.length * size * (bold ? 0.56 : 0.5); }
+function quebrar(txt, size, larg, bold) {
+  const palavras = String(txt).split(/\s+/).filter(Boolean), linhas = []; let atual = '';
+  for (const p of palavras) { const teste = atual ? atual + ' ' + p : p; if (larguraEst(teste, size, bold) > larg && atual) { linhas.push(atual); atual = p; } else atual = teste; }
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+async function comprimir(bytes) {
+  if (typeof CompressionStream === 'undefined') return {data: bytes, filtro: null};
+  const cs = new CompressionStream('deflate'); const w = cs.writable.getWriter(); w.write(bytes); w.close();
+  return {data: new Uint8Array(await new Response(cs.readable).arrayBuffer()), filtro: 'FlateDecode'};
+}
+async function carregarLogo() {
+  try {
+    const bmp = await createImageBitmap(await (await fetch('../assets/logo-lb.png')).blob());
+    const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+    const cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+    const px = cx.getImageData(0, 0, bmp.width, bmp.height).data, n = bmp.width * bmp.height;
+    const rgb = new Uint8Array(n * 3), al = new Uint8Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) { rgb[i*3] = px[j]; rgb[i*3+1] = px[j+1]; rgb[i*3+2] = px[j+2]; al[i] = px[j+3]; }
+    return {w: bmp.width, h: bmp.height, rgb, al};
+  } catch (e) { return null; }
+}
+async function gerarPdfContrato(dados, emissao, numero, versao) {
+  const dom = new DOMParser().parseFromString('<div id="r">' + docHTML(dados, emissao) + '</div>', 'text/html');
+  const root = dom.getElementById('r');
+  const cover = root.querySelector('.cover'), pg = root.querySelector('.pg');
+  const txtDe = el => el.textContent.replace(/\s+/g, ' ').trim();
+  const blocos = [];
+  for (const el of pg.children) {
+    if (el.tagName === 'H4') blocos.push({k:'h', s: txtDe(el)});
+    else if (el.tagName === 'P' && el.classList.contains('tt')) blocos.push({k:'c', s: txtDe(el)});
+    else if (el.tagName === 'P') blocos.push({k:'p', s: txtDe(el)});
+    else if (el.tagName === 'UL') el.querySelectorAll('li').forEach(li => blocos.push({k:'li', s: txtDe(li)}));
+    else if (el.classList.contains('ass') || el.classList.contains('test')) blocos.push({k:'col', cols: [...el.children].map(c => txtDe(c))});
+  }
+  const capa = {titulo: 'CONTRATO DE PRESTAÇÃO DE SERVIÇOS', sub: txtDe(cover.querySelector('.cs')), partes: [...cover.querySelectorAll('.cp')].flatMap(cp => [...cp.children].map(c => ({rot: c.tagName === 'SMALL' ? 'r' : 'v', s: txtDe(c)}))), data: txtDe(cover.querySelector('.cd'))};
+  const logo = await carregarLogo();
+  // Layout
+  const paginas = []; let ops = null, y = 0;
+  const nova = () => { ops = []; paginas.push(ops); y = PDF_H - PDF_TOPO; };
+  const garantir = h => { if (y - h < PDF_BASE) nova(); };
+  const add = (x, yy, size, bold, txt, cor) => ops.push(`${PDF_COR[cor]} rg BT /F${bold ? 2 : 1} ${size} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td (${pdfStr(txt)}) Tj ET`);
+  // Capa (página 1)
+  nova();
+  ops.push(`${PDF_COR.navy} rg 0 ${(PDF_H - 430).toFixed(2)} ${PDF_W} 430 re f`);
+  let yc = PDF_H - 120;
+  if (logo) { const lw = 150, lh = lw * logo.h / logo.w; ops.push(`q ${lw} 0 0 ${lh.toFixed(2)} ${PDF_M} ${(PDF_H - 60 - lh).toFixed(2)} cm /Im1 Do Q`); yc = PDF_H - 60 - lh - 40; }
+  add(PDF_M, yc, 24, true, capa.titulo.split(' DE SERVIÇOS')[0], 'branco');
+  add(PDF_M, yc - 30, 24, true, 'DE SERVIÇOS', 'branco');
+  add(PDF_M, yc - 60, 11, false, capa.sub, 'prata');
+  let yp = PDF_H - 470;
+  for (const p of capa.partes) { if (p.rot === 'r') { add(PDF_M, yp, 8, true, p.s.toUpperCase(), 'cinza'); yp -= 14; } else { add(PDF_M, yp, 13, true, p.s, 'navy'); yp -= 26; } }
+  add(PDF_M, yp - 14, 11, false, capa.data, 'texto');
+  // Corpo
+  nova();
+  for (const b of blocos) {
+    if (b.k === 'h') { garantir(34); y -= 8; quebrar(b.s, 10, PDF_W - 2*PDF_M, true).forEach(l => { add(PDF_M, y, 10, true, l, 'navy'); y -= 14; }); y -= 3; }
+    else if (b.k === 'c') { garantir(30); const w = larguraEst(b.s, 11, true); add(PDF_W/2 - w/2, y, 11, true, b.s, 'navy'); y -= 22; }
+    else if (b.k === 'p' || b.k === 'li') {
+      const x0 = PDF_M + (b.k === 'li' ? 14 : 0), larg = PDF_W - 2*PDF_M - (b.k === 'li' ? 14 : 0);
+      for (const l of quebrar(b.s, 9.5, larg, false)) { garantir(14); add(x0, y, 9.5, false, l, 'texto'); y -= 13.5; }
+      y -= b.k === 'p' ? 6 : 2;
+    } else if (b.k === 'col') {
+      garantir(96); const colW = (PDF_W - 2*PDF_M - 30) / 2;
+      b.cols.forEach((t, i) => { const x = PDF_M + i * (colW + 30); ops.push(`0.5 w 0.1 0.12 0.16 RG ${x.toFixed(2)} ${(y - 30).toFixed(2)} m ${(x + colW).toFixed(2)} ${(y - 30).toFixed(2)} l S`); let yy = y - 42; quebrar(t, 9, colW, false).forEach(l => { add(x, yy, 9, false, l, 'texto'); yy -= 12; }); });
+      y -= 96;
+    }
+  }
+  // Cabeçalho e rodapé em todas as páginas
+  const total = paginas.length;
+  paginas.forEach((pops, i) => {
+    if (i > 0) { pops.push(`${PDF_COR.prata} RG 0.5 w ${PDF_M} ${(PDF_H - 46).toFixed(2)} m ${(PDF_W - PDF_M).toFixed(2)} ${(PDF_H - 46).toFixed(2)} l S`); pops.push(`${PDF_COR.cinza} rg BT /F1 7.5 Tf ${PDF_M} ${(PDF_H - 40).toFixed(2)} Td (${pdfStr('LB · Gestão e Estratégia em Tráfego Pago  |  Contrato ' + numero + ' · versão ' + versao)}) Tj ET`); }
+    pops.push(`${PDF_COR.cinza} rg BT /F1 7.5 Tf ${PDF_M} 40 Td (${pdfStr('Documento gerado a partir do modelo oficial. Revisão jurídica necessária antes do uso.')}) Tj ET`);
+    const pg = `Página ${i + 1} de ${total}`;
+    pops.push(`${PDF_COR.cinza} rg BT /F1 7.5 Tf ${(PDF_W - PDF_M - larguraEst(pg, 7.5, false)).toFixed(2)} 40 Td (${pdfStr(pg)}) Tj ET`);
+  });
+  // Objetos do PDF
+  const N = paginas.length, imgN = 5 + 2 * N, smaskN = 6 + 2 * N;
+  const objs = [];
+  objs[0] = {dict: '<< /Type /Catalog /Pages 2 0 R >>'};
+  objs[1] = {dict: `<< /Type /Pages /Kids [${paginas.map((_, k) => (5 + 2 * k) + ' 0 R').join(' ')}] /Count ${N} >>`};
+  objs[2] = {dict: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'};
+  objs[3] = {dict: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'};
+  const res = `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${logo ? ' /XObject << /Im1 ' + imgN + ' 0 R >>' : ''} >>`;
+  for (let k = 0; k < N; k++) {
+    objs[4 + 2 * k] = {dict: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_W} ${PDF_H}] ${res} /Contents ${6 + 2 * k} 0 R >>`};
+    const c = await comprimir(latin1(paginas[k].join('\n')));
+    objs[5 + 2 * k] = {stream: c, extra: ''};
+  }
+  if (logo) {
+    const sm = await comprimir(logo.al), im = await comprimir(logo.rgb);
+    objs[4 + 2 * N] = {stream: im, extra: ` /Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${smaskN} 0 R`};
+    objs[5 + 2 * N] = {stream: sm, extra: ` /Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceGray /BitsPerComponent 8`};
+  }
+  // Montagem do arquivo
+  const partes = []; let pos = 0; const offs = [];
+  const push = u => { partes.push(u); pos += u.length; };
+  push(latin1('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  objs.forEach((o, i) => {
+    offs.push(pos); push(latin1(`${i + 1} 0 obj\n`));
+    if (o.stream) {
+      const f = o.stream.filtro ? ' /Filter /' + o.stream.filtro : '';
+      push(latin1(`<< /Length ${o.stream.data.length}${f}${o.extra || ''} >>\nstream\n`)); push(o.stream.data); push(latin1('\nendstream'));
+    } else push(latin1(o.dict));
+    push(latin1('\nendobj\n'));
+  });
+  const xref = pos;
+  let t = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  offs.forEach(o => { t += String(o).padStart(10, '0') + ' 00000 n \n'; });
+  t += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  push(latin1(t));
+  return new Blob(partes, {type: 'application/pdf'});
+}
+async function baixarPdfDoc(dados, emissao, numero, versao) {
+  DOC_MSG = '';
+  if (!DL) { DOC_MSG = 'Download indisponível nesta visualização.'; render(); return; }
+  try {
+    const blob = await gerarPdfContrato(dados, emissao, numero, versao);
+    const nome = 'Contrato-' + String(numero).replace(/[^A-Za-z0-9-]/g, '') + '-v' + versao + '.pdf';
+    await DL.save({filename: nome, data: blob});
+    DOC_MSG = 'PDF salvo.';
+  } catch (e) { DOC_MSG = mensagemDownload(e); }
+  render();
+}
+function mensagemDownload(e) {
+  const c = e && e.code;
+  if (c === 'declined') return 'Salvamento cancelado. Nenhum arquivo foi gravado.';
+  if (c === 'too_large') return 'O arquivo excede o limite. Tente uma versão menor.';
+  if (c === 'rate_limited') return 'Aguarde um instante e tente novamente.';
+  if (c === 'rejected_extension' || c === 'extension_not_enabled') return 'Formato PDF indisponível nesta visualização.';
+  if (c === 'host_unavailable') return 'Esta janela não consegue salvar arquivos. Abra o artefato no navegador para baixar o PDF.';
+  return 'Download indisponível nesta visualização.';
+}
+
+const VIEWS = {jornal:vJornal, clientes:vClientes, cliente:vCliente, financeiro:vFinanceiro, crm:vCrm, contratos:vContratos, agenda:vAgenda, tarefas:vTarefas, ia:vIA, integracoes:vIntegracoes, config:vConfig};
+
+// ===== Renderização =====
+let TELA = ''; // última tela mostrada: ao trocar, a página volta ao topo
+function render() {
+  if (!S.sessao) { document.body.classList.remove('apres'); $('#sair-apres').hidden = true; renderLogin(); $('#login').hidden = false; $('#app').hidden = true; $('#zi-abrir').hidden = true; $('#zi-painel').hidden = true; return; }
+  $('#login').hidden = true; $('#app').hidden = false; $('#zi-abrir').hidden = false;
+  document.documentElement.dataset.theme = S.tema || '';
+  if (!S.tema) delete document.documentElement.dataset.theme;
+  document.body.classList.toggle('apres', !!S.apres);
+  $('#app').classList.toggle('collapsed', !!S.recolhido);
+  let r = rota();
+  if (ehCliente()) {
+    // O cliente nunca sai da própria área, mesmo digitando outro endereço.
+    r = 'cliente'; S.cli = S.perfilCli; S.apres = false;
+    if (location.hash !== '#cliente') location.hash = '#cliente';
+  }
+  S.area = r === 'cliente' ? 'cliente' : 'gestao';
+  renderNav(r);
+  const cli = S.clientes.find(c => c.id === S.cli);
+  const area = S.area === 'cliente';
+  const itemPortal = PORTAL.find(p => p[0] === (S.aba || 'visao'));
+  $('#titulo').textContent = area && itemPortal ? itemPortal[1] : TITULOS[r] || 'Escritório Virtual LB';
+  $('#sub').textContent = area && cli ? cli.nome + ' · ' + cli.seg : 'Todos os clientes da LB';
+  $('#tag-area').textContent = area ? 'Área do cliente' : 'Administração';
+  $('#marca-area').textContent = area ? 'Área do cliente' : 'Administração';
+  $('#app').classList.toggle('portal', area);
+  $('#busca-box').hidden = area;
+  $('#btn-notif').hidden = area; if (area) $('#pop-notif').innerHTML = '';
+  $('#btn-voltar').hidden = !area || ehCliente();
+  $('#btn-apres').hidden = ehCliente();
+  $('#sair-apres').hidden = !S.apres;
+  $('#prof-ini').textContent = ehCliente() && cli ? iniciais(cli.nome) : 'LB';
+  $('#prof-txt').innerHTML = ehCliente() && cli ? `${esc(cli.nome)}<br><small>Cliente (demo)</small>` : 'Lucas Barros<br><small>Administrador (demo)</small>';
+  $('#zi-sug').innerHTML = (area ? SUG_CLIENTE : SUG_ADMIN).map(([t, q]) => `<button class="sec" data-act="sugestao" data-v="${q}">${t}</button>`).join('');
+  $('#tag-area').className = 'area-tag' + (area ? ' cli' : '');
+  $('#btn-apres').textContent = S.apres ? 'Sair do modo apresentação' : 'Modo apresentação';
+  const n = urgencias().total;
+  $('#dot-notif').textContent = n; $('#dot-notif').hidden = n === 0;
+  $('#view').innerHTML = VIEWS[r] ? VIEWS[r]() : vJornal();
+  if (r === 'clientes') $('#lista-clientes').innerHTML = listaClientes();
+  const tela = r + '|' + (area ? S.cli + '|' + S.aba : ''); if (tela !== TELA) { TELA = tela; $('main').scrollTop = 0; }
+  $('#zi-painel').hidden = !S.zi; $('#zi-abrir').setAttribute('aria-expanded', String(!!S.zi));
+  renderChat();
+}
+const iniciais = n => n.split(' ').slice(0, 2).map(p => p[0] || '').join('').toUpperCase();
+const SUG_ADMIN = [['Campanhas','Como estão minhas campanhas?'],['Atenção','Qual cliente precisa de atenção?'],['Prioridades','Quais são minhas prioridades de hoje?'],['Reunião','Prepare um resumo para a próxima reunião.']];
+const SUG_CLIENTE = [['Campanhas','Como estão minhas campanhas?'],['Leads','Como estão meus leads?'],['Reunião','Quando é a próxima reunião?']];
+// Cada perfil e cada cliente têm a própria conversa com o Zirí.
+function chatAtual() { const k = S.perfil + '|' + (S.area === 'cliente' ? S.cli : 'lb'); return S.chats[k] = S.chats[k] || []; }
+function renderChat() {
+  const ch = $('#chat'), chat = chatAtual();
+  ch.innerHTML = chat.length ? chat.map(m => `<div class="bub ${m.de==='eu'?'me':'zi'}">${esc(m.t)}</div>`).join('') : `<div class="muted">Faça uma pergunta ou escolha uma sugestão.${REAL ? '' : ' As respostas são simuladas.'}</div>`;
+  ch.scrollTop = ch.scrollHeight;
+}
+function fechar() { $('#modal').innerHTML = ''; }
+function abrirModal(html) { $('#modal').innerHTML = `<div class="modal" id="fundo"><div role="dialog" aria-modal="true" aria-label="Janela">${html}</div></div>`; }
+function novoClienteModal() {
+  abrirModal(`<div class="between"><b>Novo cliente</b><button class="sec" data-act="fechar">Fechar</button></div>
+  ${REAL ? '' : '<div class="muted">Cadastro simplificado. O onboarding completo de sete etapas está no backend em desenvolvimento.</div>'}
+  <form data-form="novo-cli" style="display:grid;gap:10px">
+    <label>Nome fantasia <input name="nome" required></label>
+    <label>Segmento <select name="seg"${REAL ? ' required' : ''}>${REAL ? '<option value="">Selecione</option>' : ''}${SEGMENTOS.map(s => `<option>${s}</option>`).join('')}</select></label>
+    <label>Cidade <input name="cidade" placeholder="Cidade-UF"></label>
+    <label>Mensalidade (R$) <input name="mens" type="number" min="0" ${REAL ? 'step="0.01" required' : 'step="10" value="1500"'}></label>
+    <label>Orçamento de mídia mensal (R$) <input name="orc" type="number" min="0" ${REAL ? 'step="0.01"' : 'step="10" value="2000"'}></label>
+    <div class="row"><button type="submit">Salvar cliente</button><button type="button" class="sec" data-act="fechar">Cancelar</button></div>
+  </form>`);
+}
+function previewContrato(id) {
+  const c = S.contratos.find(x => x.id === id); if (!c) return;
+  const txt = `CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE TRÁFEGO PAGO (MODELO DEMONSTRATIVO, SUJEITO À REVISÃO JURÍDICA)\n\nCONTRATADA: LB, Gestão e Estratégia em Tráfego Pago\nCONTRATANTE: ${c.cli}\nOBJETO: ${c.modelo}\nVALOR MENSAL: ${BRL(c.valor)}\nVIGÊNCIA: ${dataBR(c.inicio)} a ${dataBR(c.fim)}\nSTATUS: ${c.status}\n\nDados fictícios. Nenhum documento real é gerado nesta pré-visualização.`;
+  abrirModal(`<div class="between"><b>Pré-visualização do contrato</b><button class="sec" data-act="fechar">Fechar</button></div><pre style="white-space:pre-wrap;font:13px/1.5 var(--font);margin:0">${esc(txt)}</pre>`);
+}
+function enviarZiri(texto) {
+  const t = (texto || '').trim(); if (!t) return;
+  const chat = chatAtual(); chat.push({de:'eu', t}); chat.push({de:'zi', t: (S.area === 'cliente' ? respostaZiriCliente(t) : respostaZiri(t)).replace(REAL ? 'Resposta simulada. ' : '', '')}); save(); renderChat();
+}
+// Na área do cliente o Zirí só enxerga a conta aberta: nada de outros clientes, tarefas internas ou gestão da LB.
+const SEM_ANUNCIOS = 'Ainda não há dados de campanha. Eles aparecem quando a conta de anúncios for conectada.';
+function respostaZiriCliente(q) {
+  const t = q.toLowerCase(), c = S.clientes.find(x => x.id === S.cli); if (!c) return 'Conta não encontrada.';
+  const m = REAL ? null : met(c, 'todas');
+  if (REAL && /campanh|investimento|gasto|lead|qualific/.test(t)) return SEM_ANUNCIOS;
+  if (/reuni|resumo/.test(t)) { const r = S.reunioes.filter(x => x.cli === c.nome && diffDias(x.data, hojeISO()) >= 0).sort((a, b) => a.data.localeCompare(b.data))[0]; return r ? `Resposta simulada. Próxima reunião: ${dataBR(r.data)} às ${r.hora}. Pauta: ${r.pauta}.` : 'Resposta simulada. Nenhuma reunião agendada.'; }
+  if (/lead|qualific/.test(t)) return `Resposta simulada. No período selecionado: ${NUM(m.leads)} leads, com custo médio de ${DEC(m.cpl)}.`;
+  if (/campanh|investimento|gasto/.test(t)) return `Resposta simulada. No período selecionado: investimento de ${BRL(m.inv)}, ${NUM(m.leads)} leads e ${NUM(m.msg)} conversas iniciadas.`;
+  return 'Resposta simulada. Posso falar sobre as campanhas, os leads e as reuniões desta conta.';
+}
+function respostaZiri(q) {
+  const t = q.toLowerCase(), ats = ativos();
+  if (REAL && /campanh|investimento|gasto|criativ|lead|qualific/.test(t)) return SEM_ANUNCIOS;
+  if (/campanh|investimento|gasto/.test(t)) return 'Resposta simulada. ' + ats.map(c => { const m = met(c, 'todas'); return `${c.nome}: investimento ${BRL(m.inv)}, custo por lead ${DEC(m.cpl)}`; }).join('\n');
+  if (/aten|pior|problema|precisa/.test(t)) { const r = ats.filter(c => classifica(c).ord <= 1).map(c => `${c.nome} (${classifica(c).t})`); return 'Resposta simulada. ' + (r.length ? 'Pedem atenção:\n' + r.join('\n') : 'Nenhum cliente pede atenção agora.'); }
+  if (/criativ/.test(t)) return 'Resposta simulada. Os dados de criativos ainda não são calculados nesta pré-visualização.';
+  if (/lead|qualific/.test(t)) return 'Resposta simulada. A qualificação atual é uma estimativa de cerca de 58% dos leads avaliados. Priorize formulários com pergunta de orçamento e região.';
+  if (/priorid|hoje|tarefa/.test(t)) { const p = S.tarefas.filter(x => !x.feita).sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 3); return 'Resposta simulada. ' + (p.length ? 'Prioridades:\n' + p.map(x => `• ${x.t} (prazo ${dataBR(x.prazo)})`).join('\n') : 'Nenhuma tarefa pendente.'); }
+  if (/reuni|resumo/.test(t)) { const r = S.reunioes.filter(x => !REAL || diffDias(x.data, hojeISO()) >= 0).sort((a, b) => a.data.localeCompare(b.data))[0]; return r ? `Resposta simulada. Próxima reunião: ${r.cli} em ${dataBR(r.data)} às ${r.hora}. Pauta: ${r.pauta}.` : 'Nenhuma reunião cadastrada.'; }
+  return 'Resposta simulada. Posso falar sobre campanhas, clientes que pedem atenção, leads, prioridades e reuniões.';
+}
+
+// ===== Eventos =====
+document.addEventListener('click', e => {
+  if (e.target.id === 'fundo') { fechar(); return; }
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const a = el.dataset.act, v = el.dataset.v, id = el.dataset.id;
+  if (S.sessao && ehCliente() && !ACOES_CLIENTE.includes(a)) return;
+  switch (a) {
+    case 'demo': entrar($('#l-cli').value); break;
+    case 'porta': $('#l-erro').textContent = ''; $('#l-aviso').textContent = ''; location.hash = v === 'cliente' ? '#cliente' : '#jornal'; render(); break;
+    case 'recuperar': $('#l-aviso').textContent = 'Recuperação de senha simulada. Nenhum e-mail é enviado nesta pré-visualização.'; break;
+    case 'ver-senha': { const i = $('#l-senha'); const mostra = i.type === 'password'; i.type = mostra ? 'text' : 'password'; el.textContent = mostra ? 'Ocultar' : 'Mostrar'; el.setAttribute('aria-label', mostra ? 'Ocultar senha' : 'Mostrar senha'); break; }
+    case 'sair': S.sessao = false; S.zi = false; S.apres = false; save(); location.hash = ehCliente() ? '#cliente' : '#jornal'; render(); break;
+    case 'recolher': S.recolhido = !S.recolhido; save(); render(); break;
+    case 'tema': S.tema = (document.documentElement.dataset.theme === 'dark') ? 'light' : 'dark'; save(); render(); break;
+    case 'voltar-admin': location.hash = '#clientes'; render(); break;
+    case 'ir': if (id) { S.cli = id; S.area = 'cliente'; save(); location.hash = '#cliente'; } else location.hash = '#' + v; render(); break;
+    case 'abrir-cli': S.cli = v; S.area = 'cliente'; S.aba = 'visao'; save(); location.hash = '#cliente'; render(); break;
+    case 'aba': S.aba = v; save(); render(); break;
+    case 'saude': S.saude = v; save(); render(); break;
+    case 'apres': S.apres = !S.apres; save(); render(); break;
+    case 'visao': S.visao = v; save(); render(); break;
+    case 'novo-cli': novoClienteModal(); break;
+    case 'fechar': fechar(); break;
+    case 'notif': { const p = $('#pop-notif'); if (p.innerHTML) { p.innerHTML = ''; break; } const u = urgencias(); p.innerHTML = `<div class="popover" role="dialog" aria-label="Notificações"><b>Notificações</b>${u.total ? `<div class="muted">${u.total} item(ns) exigem atenção.</div>` : '<div class="muted">Nenhuma notificação.</div>'}<a href="#jornal">Abrir o Jornal da LB</a></div>`; break; }
+    case 'simular-pagamento': $('#view').insertAdjacentHTML('afterbegin', '<div class="info">Simulação: nenhum pagamento real é registrado. A função completa está no backend em desenvolvimento.</div>'); break;
+    case 'preview-contrato': previewContrato(id); break;
+    case 'ativar-contrato': { const c = S.contratos.find(x => x.id === id); if (c) c.status = 'Ativo'; save(); render(); break; }
+    case 'del-reuniao': S.reunioes = S.reunioes.filter(r => r.id !== id); save(); render(); break;
+    case 'filtro-tarefa': S.filtroTarefa = v; save(); render(); break;
+    case 'zi-toggle': S.zi = !S.zi; save(); render(); break;
+    case 'sugestao': S.zi = true; enviarZiri(v); render(); break;
+    case 'limpar-chat': chatAtual().length = 0; save(); renderChat(); break;
+    case 'doc-novo': S.docDraft = {...DRAFT_PADRAO}; S.docEdit = 'novo'; save(); render(); break;
+    case 'doc-voltar': S.docEdit = null; S.docDraft = null; save(); render(); break;
+    case 'doc-editar': { const doc = S.docs.find(x => x.id === id); if (doc) { S.docDraft = {...doc.versoes[doc.versoes.length - 1].dados}; S.docEdit = doc.id; } save(); render(); break; }
+    case 'doc-ver': S.docVer = S.docVer === id ? null : id; save(); render(); break;
+    case 'doc-pdf': { const doc = S.docs.find(x => x.id === id); if (!doc) break; const v = doc.versoes[doc.versoes.length - 1]; baixarPdfDoc(v.dados, v.dataEmissao, doc.numero, v.n); break; }
+    case 'doc-pdf-rascunho': { const d = S.docDraft; if (!d || faltantes(d).length) break; baixarPdfDoc(d, hojeBrasilia(), 'PREVIA', 0); break; }
+    case 'doc-emitir': {
+      const d = S.docDraft; if (!d || faltantes(d).length) break;
+      const agora = new Date().toISOString(), emissao = hojeBrasilia();
+      S.docs = S.docs || [];
+      if (S.docEdit === 'novo') {
+        S.docs.push({id: uid(), numero: 'CTR-' + new Date().getFullYear() + '-' + String(S.docs.length + 1).padStart(3, '0'), cliId: d.cliId, status: 'Aguardando assinatura', assinatura: null, versoes: [{n: 1, dados: {...d}, dataEmissao: emissao, emitidoEm: agora}]});
+      } else {
+        const doc = S.docs.find(x => x.id === S.docEdit);
+        if (doc) { const ult = doc.versoes[doc.versoes.length - 1]; doc.versoes.push({n: ult.n + 1, dados: {...d}, dataEmissao: emissao, emitidoEm: agora}); doc.status = 'Aguardando assinatura'; doc.assinatura = null; }
+      }
+      S.docEdit = null; S.docDraft = null; save(); render(); break;
+    }
+    case 'doc-assinar': { const doc = S.docs.find(x => x.id === id); if (doc) doc.assinatura = {data: hojeBrasilia(), tipo: REAL ? 'Registro manual' : 'Registro manual demonstrativo'}; save(); render(); break; }
+    case 'doc-renovar': {
+      const doc = S.docs.find(x => x.id === id); if (!doc) break;
+      const ult = doc.versoes[doc.versoes.length - 1].dados;
+      const fim = addMeses(ult.inicio, Number(ult.prazoMeses));
+      const dt = new Date(fim + 'T00:00:00Z'); dt.setUTCDate(dt.getUTCDate() + 1);
+      const novoInicio = dt.toISOString().slice(0, 10);
+      S.docDraft = {...ult, inicio: novoInicio, primeiroPag: novoInicio}; S.docEdit = 'novo'; save(); render(); break;
+    }
+    case 'restaurar': if (S.confirmaRestaurar) { const sess = S.sessao, ar = S.area, tm = S.tema; S = seedState(); S.sessao = sess; S.area = ar; S.tema = tm; save(); location.hash = '#jornal'; render(); } else { S.confirmaRestaurar = true; save(); render(); } break;
+  }
+});
+document.addEventListener('change', e => {
+  const c = e.target.dataset.chg; if (!c) return;
+  if (c === 'filtro-status') { S.filtroStatus = e.target.value; save(); const l = $('#lista-clientes'); if (l) l.innerHTML = listaClientes(); }
+  if (c === 'periodo') { S.periodo = e.target.value; save(); render(); }
+  if (c === 'campanha') { S.campanha = e.target.value; save(); render(); }
+  if (c === 'mover') { const o = S.opps.find(x => x.id === e.target.dataset.id); if (o) o.etapa = e.target.value; save(); render(); }
+  if (c === 'feita') { const t = S.tarefas.find(x => x.id === e.target.dataset.id); if (t) t.feita = e.target.checked; save(); render(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'busca-rapida') { S.busca = e.target.value; save(); const l = $('#lista-clientes'); if (l) l.innerHTML = listaClientes(); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target, k = f.dataset.form; if (!k) return;
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f).entries());
+  if (k === 'login') {
+    if (!d.email || !d.senha) { $('#l-erro').textContent = 'Informe e-mail e senha, ou use a entrada de demonstração.'; return; }
+    entrar(d.cli);
+  }
+  if (k === 'novo-cli') { if (!d.nome.trim()) return; S.clientes.push({id:'c' + uid(), nome:d.nome.trim(), seg:d.seg, cidade:d.cidade || '—', cor:'#467BB4', mens:Number(d.mens) || 0, orc:Number(d.orc) || 0, status:'ativo', inad:false}); save(); fechar(); location.hash = '#clientes'; render(); }
+  if (k === 'add-opp') { S.opps.push({id:uid(), nome:d.nome, cli:d.cli || 'Prospect', valor:Number(d.valor) || 0, etapa:'Novo contato'}); save(); render(); }
+  if (k === 'add-reuniao') { S.reunioes.push({id:uid(), data:d.data, hora:d.hora, cli:d.cli, pauta:d.pauta || ''}); save(); render(); }
+  if (k === 'add-task') { if (!d.t.trim()) return; S.tarefas.push({id:uid(), t:d.t.trim(), cli:d.cli, resp:d.resp || 'Equipe', pri:d.pri, prazo:d.prazo || hojeISO(), feita:false, origem:'Manual'}); save(); render(); }
+  if (k === 'solic') { if (!d.t.trim()) return; S.solic.push({id:uid(), cli:S.cli, t:d.t.trim(), st:'Recebida'}); save(); render(); }
+  if (k === 'ziri') { const msg = (d.msg || '').trim(); if (msg) { enviarZiri(msg); f.reset(); } }
+});
+// Campos do gerador de contratos
+document.addEventListener('input', e => {
+  const k = e.target.dataset.doc;
+  if (!k || k === 'cli' || k === 'tipo') return;
+  if (!S.docDraft) S.docDraft = {...DRAFT_PADRAO};
+  const numericos = ['valorMensal', 'prazoMeses', 'diaVenc'];
+  S.docDraft[k] = numericos.includes(k) ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value;
+  save();
+  const out = document.getElementById('doc-out'); if (out) out.innerHTML = docHTML(S.docDraft, hojeBrasilia());
+  // Atualiza total, pendências e botões sem redesenhar o formulário: redesenhar no meio do preenchimento apagava o campo seguinte.
+  const est = document.getElementById('doc-estado'), novo = document.createElement('div');
+  if (est) { novo.innerHTML = editorDoc(); est.innerHTML = novo.querySelector('#doc-estado').innerHTML; }
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset.doc; if (k !== 'cli' && k !== 'tipo') return;
+  if (!S.docDraft) S.docDraft = {...DRAFT_PADRAO};
+  if (k === 'cli') { const c = S.clientes.find(x => x.id === e.target.value); S.docDraft = c ? {...S.docDraft, ...contratanteDe(c)} : {...S.docDraft, cliId: ''}; }
+  if (k === 'tipo') S.docDraft.tipo = e.target.value;
+  save(); render();
+});
+window.addEventListener('hashchange', () => render());
+// Com Supabase configurado, nuvem.js confere a sessão antes da primeira tela.
+if (!window.LB_CONFIG) render();
+</script>
+<script src="../assets/supabase.js"></script>
+<script src="../nuvem.js"></script>
+<script src="../fundo.js"></script>
+</body>
+</html>
