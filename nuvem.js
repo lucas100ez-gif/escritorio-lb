@@ -30,7 +30,7 @@
     }
   }
 
-  const COLS_CLI = 'id,codigo,nome,status,segmento,cidade,cor,orcamento_midia,inadimplente,arquivado_em';
+  const COLS_CLI = 'id,codigo,nome,status,segmento,cidade,cor,orcamento_midia,inadimplente,arquivado_em,whatsapp';
   const daSolic = x => ({id: x.id, cli: porBanco.get(x.client_id)?.app, t: x.texto, st: x.status});
   async function carregarDados(admin) {
     const nada = Promise.resolve([]);
@@ -46,7 +46,7 @@
     S.clientes = cli.map(c => {
       const id = c.codigo || c.id, ref = {uuid: c.id, app: id, nome: c.nome};
       porApp.set(id, ref); porBanco.set(c.id, ref);
-      return {id, nome: c.nome, seg: c.segmento || '', cidade: c.cidade || '—', cor: /^#[0-9a-f]{3,8}$/i.test(c.cor) ? c.cor : '#467BB4', mens: valor.get(c.id) || 0, orc: Number(c.orcamento_midia), diaVenc: dia.get(c.id) || undefined, status: c.status === 'ativo' && !c.arquivado_em ? 'ativo' : 'inativo', inad: c.inadimplente};
+      return {id, nome: c.nome, seg: c.segmento || '', cidade: c.cidade || '—', cor: /^#[0-9a-f]{3,8}$/i.test(c.cor) ? c.cor : '#467BB4', mens: valor.get(c.id) || 0, orc: Number(c.orcamento_midia), diaVenc: dia.get(c.id) || undefined, whats: c.whatsapp || undefined, status: c.status === 'ativo' && !c.arquivado_em ? 'ativo' : 'inativo', inad: c.inadimplente};
     });
     S.reunioes = reun.filter(r => r.status !== 'cancelado').map(r => ({id: r.id, data: r.inicio.slice(0, 10), hora: r.inicio.slice(11, 16), cli: nomeEmpresa(r.client_id), pauta: r.pauta || ''}));
     S.solic = sol.map(daSolic);
@@ -61,7 +61,7 @@
   // Um gravador por coleção: recebe o item e a versão anterior (null = item novo).
   const GRAVAR = {
     async clientes(c, antes) {
-      const linha = {nome: c.nome, segmento: c.seg, cidade: c.cidade, cor: c.cor, orcamento_midia: c.orc, inadimplente: c.inad};
+      const linha = {nome: c.nome, segmento: c.seg, cidade: c.cidade, cor: c.cor, orcamento_midia: c.orc, inadimplente: c.inad, whatsapp: c.whats ?? null};
       if (!antes) {
         const uuid = crypto.randomUUID();
         ok(await sb.from('clients').insert({...linha, id: uuid, codigo: c.id, status: 'ativo'}));
@@ -279,6 +279,7 @@
     abrirModal(`<div class="between"><b>${esc(c.nome)}</b><button class="sec" data-act="fechar">Fechar</button></div>
       <div class="muted">${esc(c.seg)} · ${esc(c.cidade)} · Mensalidade ${BRL(c.mens)} · ${c.status === 'ativo' ? 'Cliente ativo' : 'Cliente inativo'}</div>
       <form data-nuvem-form="cadastro" style="display:grid;gap:10px">
+        <label>WhatsApp principal <input name="whats" type="tel" maxlength="25" placeholder="(86) 99999-8888" value="${esc(mostrarWhats(c.whats))}"></label>
         <label>Dia do pagamento da mensalidade <input name="diaVenc" type="number" min="1" max="28" step="1" placeholder="1 a 28" value="${c.diaVenc || ''}"></label>
         <label>Orçamento de mídia mensal (R$) <input name="orc" type="number" min="0" step="0.01" value="${c.orc || ''}"></label>
         <div class="row"><button type="submit">Salvar cadastro</button></div>
@@ -460,13 +461,15 @@
     const d = Object.fromEntries(new FormData(f).entries()), bt = f.querySelector('[type=submit]');
     if (k === 'cadastro') {
       const c = S.clientes.find(x => x.id === acesso.id), alvo = acesso;
-      c.diaVenc = Number(d.diaVenc) || undefined; c.orc = Number(d.orc) || 0;
+      const w = numeroWhats(d.whats);
+      if (d.whats.trim() && !w) { alvo.aviso = ''; alvo.erro = 'Confira o WhatsApp: use o DDD e o número, como (86) 99999-8888.'; desenharAcesso(); return; }
+      c.whats = w || undefined; c.diaVenc = Number(d.diaVenc) || undefined; c.orc = Number(d.orc) || 0;
       bt.disabled = true; alvo.erro = alvo.aviso = ''; save();
       fila.then(() => {
         if (acesso !== alvo) return;
         const s = S.clientes.find(x => x.id === alvo.id);
         // Se o banco recusou, os dados foram lidos de novo e o valor antigo voltou.
-        if (s?.diaVenc === c.diaVenc && s?.orc === c.orc) alvo.aviso = 'Cadastro salvo.'; else alvo.erro = 'Não foi salvo. Confira os valores e tente de novo.';
+        if (s?.diaVenc === c.diaVenc && s?.orc === c.orc && s?.whats === c.whats) alvo.aviso = 'Cadastro salvo.'; else alvo.erro = 'Não foi salvo. Confira os valores e tente de novo.';
         render(); if ($('#fundo')) desenharAcesso();
       });
       return;

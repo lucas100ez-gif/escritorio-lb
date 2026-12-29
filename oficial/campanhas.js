@@ -77,9 +77,16 @@
   }
   // ===== Pedido de mais verba: a resposta vira uma solicitação do portal =====
   const VERBA = 'Verba dos anúncios: ';
+  // A verba real na Meta manda; sem ela, vale o orçamento combinado para o mês.
+  const restaDe = (c, d) => d.conta?.verba ?? (c.orc ? c.orc - d.mes.inv : null);
+  // Abre o WhatsApp com o texto pronto. Quem envia é a pessoa: nada sai sozinho daqui.
+  function botaoWhats(c, resta, classe) {
+    if (!c.whats) return `<button type="button" class="${classe === 'link' ? 'link' : 'sec'}" data-nuvem="acesso" data-v="${esc(c.id)}">Cadastrar o WhatsApp do cliente</button>`;
+    const texto = `Olá! Aqui é o Lucas Barros, da gestão de tráfego. O orçamento dos anúncios da ${c.nome} ${resta < 1 ? 'acabou' : `está acabando: restam ${BRL(resta).replace(/\s/g, ' ')}`}. Podemos colocar mais verba para os anúncios continuarem no ar?\n\nVocê pode responder por aqui ou pelo seu portal: ${new URL('../cliente/', location.href.split('#')[0]).href}`;
+    return `<a class="${classe}"${classe === 'link' ? '' : ' style="display:inline-block;background:var(--ok);color:var(--card);border-radius:8px;padding:8px 13px;text-decoration:none;font-weight:600"'} href="https://wa.me/${c.whats}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener noreferrer">Avisar pelo WhatsApp ↗</a>`;
+  }
   function pedidoDeVerba(c, d) {
-    // A verba real na Meta manda; sem ela, vale o orçamento combinado para o mês.
-    const resta = d.conta?.verba ?? (c.orc ? c.orc - d.mes.inv : null);
+    const resta = restaDe(c, d);
     if (!verbaBaixa(resta)) return '';
     const enviada = S.solic.filter(x => x.cli === c.id && x.t.startsWith(VERBA) && x.st === 'Recebida').pop();
     const texto = resta < 1 ? 'O orçamento dos seus anúncios acabou.' : `O orçamento dos seus anúncios está acabando: restam ${BRL(resta)}.`;
@@ -87,7 +94,8 @@
       : `<div style="margin-top:6px">Podemos colocar mais verba para os anúncios continuarem no ar?</div>${ehCliente() ? `
       <form data-campanhas-verba style="margin-top:10px"><label>Quanto adicionar (R$, opcional) <input name="valor" type="number" min="1" max="1000000" step="0.01" placeholder="Ex.: 500"></label>
         <div class="row" style="margin-top:10px"><button type="submit" value="sim">Sim, podem colocar mais</button><button type="submit" class="sec" value="nao" formnovalidate>Agora não</button></div></form>` : '<div class="muted" style="margin-top:6px">O cliente vê esta mensagem no portal, com os botões para responder. A resposta aparece no Jornal da LB.</div>'}`;
-    return `<div class="card" data-pedido-verba style="border:1px solid var(--bad);margin-bottom:14px"><h3>${texto}</h3>${corpo}</div>`;
+    const avisar = ehCliente() || enviada || S.apres ? '' : `<div style="margin-top:10px">${botaoWhats(c, resta, 'botao-link')}</div>`;
+    return `<div class="card" data-pedido-verba style="border:1px solid var(--bad);margin-bottom:14px"><h3>${texto}</h3>${corpo}${avisar}</div>`;
   }
   document.addEventListener('submit', e => {
     if (!e.target.matches('[data-campanhas-verba]')) return;
@@ -235,6 +243,10 @@
   CAMPANHAS_REAIS.saude = c => {
     const q = S.sessao && resumo().d?.itens.find(i => i.empresa === idEmpresa(c.id));
     return q && !q.erro ? saudeDe(q, c) : null;
+  };
+  CAMPANHAS_REAIS.avisar = c => {
+    const q = resumo().d?.itens.find(i => i.empresa === idEmpresa(c.id)), resta = q && !q.erro ? restaDe(c, q) : null;
+    return verbaBaixa(resta) ? `<span style="margin-left:10px">${botaoWhats(c, resta, 'link')}</span>` : '';
   };
   CAMPANHAS_REAIS.total = k => {
     const l = (resumo().d?.itens || []).filter(q => !q.erro && ativos().some(c => idEmpresa(c.id) === q.empresa));

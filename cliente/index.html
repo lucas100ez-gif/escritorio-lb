@@ -316,7 +316,7 @@ const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k
 // Com Supabase configurado o painel trabalha só com dados reais: o que ainda não tem fonte aparece como "sem dados", nunca estimado.
 const REAL = !!window.LB_CONFIG;
 // Números reais das campanhas: campanhas.js troca estas funções. null = sem dados ainda.
-const CAMPANHAS_REAIS = {opcoes: () => '', jornal: () => null, total: () => null, saude: () => null};
+const CAMPANHAS_REAIS = {opcoes: () => '', jornal: () => null, total: () => null, saude: () => null, avisar: () => ''};
 // Os trechos entre demo:inicio e demo:fim são fictícios e montar-site.mjs os esvazia no site publicado.
 // ===== Dados demonstrativos (fictícios) =====
 const CLIENTES = [];
@@ -565,7 +565,7 @@ function vJornal() {
     </div>`; }).join('');
   const urgentes = [
     ...u.sol.map(x => ({t:`${S.clientes.find(c => c.id === x.cli).nome} enviou pelo portal: ${x.t}`, sol:x.id})),
-    ...u.muita.map(c => ({t:`Muita atenção: ${c.nome} (${REAL ? classifica(c).motivo : 'CPL ' + DEC(met(c,'todas').cpl)})`, go:'cliente', cli:c.id})),
+    ...u.muita.map(c => ({t:`Muita atenção: ${c.nome} (${REAL ? classifica(c).motivo : 'CPL ' + DEC(met(c,'todas').cpl)})`, go:'cliente', cli:c.id, extra:REAL ? CAMPANHAS_REAIS.avisar(c) : ''})),
     ...u.inad.map(c => ({t:`Mensalidade em atraso: ${c.nome} (${BRL(c.mens)})`, go:'financeiro'})),
     ...u.pag.map(c => ({t:`Mensalidade vence ${emDias(diasParaPagar(c))}: ${c.nome} (${BRL(c.mens)})`, go:'financeiro'})),
     ...u.atras.map(t => ({t:`Tarefa atrasada: ${t.t}`, go:'tarefas'})),
@@ -585,7 +585,7 @@ function vJornal() {
   </div>
   <div class="card urgent">
     <div class="sec-title"><h3>Atenção imediata</h3><span class="muted">${u.total} item(ns)</span></div>
-    ${urgentes.length ? `<ul style="margin:0;padding-left:18px">${urgentes.map(x => `<li><span>${esc(x.t)}</span> ${x.sol ? `<button class="link" style="margin-left:6px" data-act="solic-ok" data-v="${x.sol}">Marcar como atendida</button>` : `<button class="link" style="margin-left:6px" data-act="ir" data-v="${x.go}" ${x.cli?`data-id="${x.cli}"`:''}>Abrir</button>`}</li>`).join('')}</ul>` : '<div class="muted">Nada urgente no momento.</div>'}
+    ${urgentes.length ? `<ul style="margin:0;padding-left:18px">${urgentes.map(x => `<li><span>${esc(x.t)}</span> ${x.sol ? `<button class="link" style="margin-left:6px" data-act="solic-ok" data-v="${x.sol}">Marcar como atendida</button>` : `<button class="link" style="margin-left:6px" data-act="ir" data-v="${x.go}" ${x.cli?`data-id="${x.cli}"`:''}>Abrir</button>`}${x.extra || ''}</li>`).join('')}</ul>` : '<div class="muted">Nada urgente no momento.</div>'}
   </div>
   <div class="kpis">
     <div class="card kpi"><span>Clientes ativos</span><b>${ativos().length}</b></div>
@@ -629,6 +629,13 @@ function vClientes() {
   <div id="lista-clientes"></div>`;
 }
 // Cadastro e "Gerenciar acesso ao portal" (nuvem.js). Só existe com o Supabase configurado.
+// Só dígitos, com o código do país. Número brasileiro pode ser digitado sem o 55. Devolve null se não servir.
+function numeroWhats(v) {
+  let n = String(v || '').replace(/\D/g, '').replace(/^0+/, '');
+  if (n.length === 10 || n.length === 11) n = '55' + n;
+  return n.length >= 10 && n.length <= 15 && (!n.startsWith('55') || n.length === 12 || n.length === 13) ? n : null;
+}
+const mostrarWhats = n => !n ? '' : n.startsWith('55') ? `(${n.slice(2, 4)}) ${n.slice(4, -4)}-${n.slice(-4)}` : '+' + n;
 const botaoAcesso = c => window.LB_CONFIG ? ` <button class="sec" data-nuvem="acesso" data-v="${esc(c.id)}">Cadastro e acesso</button>` : '';
 function listaClientes() {
   const q = S.busca.toLowerCase();
@@ -1347,7 +1354,7 @@ function novoClienteModal() {
     <label>Segmento <select name="seg"${REAL ? ' required' : ''}>${REAL ? '<option value="">Selecione</option>' : ''}${SEGMENTOS.map(s => `<option>${s}</option>`).join('')}</select></label>
     <label>Cidade <input name="cidade" placeholder="Cidade-UF"></label>
     <label>Mensalidade (R$) <input name="mens" type="number" min="0" ${REAL ? 'step="0.01" required' : 'step="10" value="1500"'}></label>
-    ${REAL ? '<label>Dia do pagamento da mensalidade <input name="diaVenc" type="number" min="1" max="28" step="1" placeholder="1 a 28"></label>' : ''}
+    ${REAL ? '<label>WhatsApp principal <input name="whats" type="tel" maxlength="25" placeholder="(86) 99999-8888"></label><label>Dia do pagamento da mensalidade <input name="diaVenc" type="number" min="1" max="28" step="1" placeholder="1 a 28"></label>' : ''}
     <label>Orçamento de mídia mensal (R$) <input name="orc" type="number" min="0" ${REAL ? 'step="0.01"' : 'step="10" value="2000"'}></label>
     <div class="row"><button type="submit">Salvar cliente</button><button type="button" class="sec" data-act="fechar">Cancelar</button></div>
   </form>`);
@@ -1467,7 +1474,7 @@ document.addEventListener('submit', e => {
     if (!d.email || !d.senha) { $('#l-erro').textContent = 'Informe e-mail e senha, ou use a entrada de demonstração.'; return; }
     entrar(d.cli);
   }
-  if (k === 'novo-cli') { if (!d.nome.trim()) return; S.clientes.push({id:'c' + uid(), nome:d.nome.trim(), seg:d.seg, cidade:d.cidade || '—', cor:'#467BB4', mens:Number(d.mens) || 0, orc:Number(d.orc) || 0, diaVenc:Number(d.diaVenc) || undefined, status:'ativo', inad:false}); save(); fechar(); location.hash = '#clientes'; render(); }
+  if (k === 'novo-cli') { if (!d.nome.trim()) return; const w = numeroWhats(d.whats); if (d.whats?.trim() && !w) { const i = e.target.elements.whats; i.setCustomValidity('Confira o número: use o DDD e o telefone.'); i.reportValidity(); i.oninput = () => i.setCustomValidity(''); return; } S.clientes.push({id:'c' + uid(), nome:d.nome.trim(), seg:d.seg, cidade:d.cidade || '—', cor:'#467BB4', mens:Number(d.mens) || 0, orc:Number(d.orc) || 0, diaVenc:Number(d.diaVenc) || undefined, whats:w || undefined, status:'ativo', inad:false}); save(); fechar(); location.hash = '#clientes'; render(); }
   if (k === 'add-opp') { S.opps.push({id:uid(), nome:d.nome, cli:d.cli || 'Prospect', valor:Number(d.valor) || 0, etapa:'Novo contato'}); save(); render(); }
   if (k === 'add-reuniao') { S.reunioes.push({id:uid(), data:d.data, hora:d.hora, cli:d.cli, pauta:d.pauta || ''}); save(); render(); }
   if (k === 'add-task') { if (!d.t.trim()) return; S.tarefas.push({id:uid(), t:d.t.trim(), cli:d.cli, resp:d.resp || 'Equipe', pri:d.pri, prazo:d.prazo || hojeISO(), feita:false, origem:'Manual'}); save(); render(); }
