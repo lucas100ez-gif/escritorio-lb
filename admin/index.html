@@ -489,7 +489,9 @@ function urgencias() {
   const inad = ativos().filter(c => c.inad);
   const muita = ativos().filter(c => classifica(c).ord === 0);
   const pag = ativos().filter(c => c.diaVenc && !c.inad && diasParaPagar(c) <= 3);
-  return {atras, venc, prox, inad, muita, pag, total: atras.length + venc.length + prox.length + inad.length + muita.length + pag.length};
+  // Pedidos feitos no portal ficam aqui até o administrador marcar como atendidos.
+  const sol = REAL ? S.solic.filter(x => x.st === 'Recebida' && S.clientes.some(c => c.id === x.cli)) : [];
+  return {atras, venc, prox, inad, muita, pag, sol, total: atras.length + venc.length + prox.length + inad.length + muita.length + pag.length + sol.length};
 }
 
 // ===== Acesso =====
@@ -562,6 +564,7 @@ function vJornal() {
       <div style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área do cliente</button></div>
     </div>`; }).join('');
   const urgentes = [
+    ...u.sol.map(x => ({t:`${S.clientes.find(c => c.id === x.cli).nome} enviou pelo portal: ${x.t}`, sol:x.id})),
     ...u.muita.map(c => ({t:`Muita atenção: ${c.nome} (${REAL ? classifica(c).motivo : 'CPL ' + DEC(met(c,'todas').cpl)})`, go:'cliente', cli:c.id})),
     ...u.inad.map(c => ({t:`Mensalidade em atraso: ${c.nome} (${BRL(c.mens)})`, go:'financeiro'})),
     ...u.pag.map(c => ({t:`Mensalidade vence ${emDias(diasParaPagar(c))}: ${c.nome} (${BRL(c.mens)})`, go:'financeiro'})),
@@ -582,7 +585,7 @@ function vJornal() {
   </div>
   <div class="card urgent">
     <div class="sec-title"><h3>Atenção imediata</h3><span class="muted">${u.total} item(ns)</span></div>
-    ${urgentes.length ? `<ul style="margin:0;padding-left:18px">${urgentes.map(x => `<li><span>${esc(x.t)}</span> <button class="link" style="margin-left:6px" data-act="ir" data-v="${x.go}" ${x.cli?`data-id="${x.cli}"`:''}>Abrir</button></li>`).join('')}</ul>` : '<div class="muted">Nada urgente no momento.</div>'}
+    ${urgentes.length ? `<ul style="margin:0;padding-left:18px">${urgentes.map(x => `<li><span>${esc(x.t)}</span> ${x.sol ? `<button class="link" style="margin-left:6px" data-act="solic-ok" data-v="${x.sol}">Marcar como atendida</button>` : `<button class="link" style="margin-left:6px" data-act="ir" data-v="${x.go}" ${x.cli?`data-id="${x.cli}"`:''}>Abrir</button>`}</li>`).join('')}</ul>` : '<div class="muted">Nada urgente no momento.</div>'}
   </div>
   <div class="kpis">
     <div class="card kpi"><span>Clientes ativos</span><b>${ativos().length}</b></div>
@@ -1403,6 +1406,7 @@ document.addEventListener('click', e => {
     case 'saude': S.saude = v; save(); render(); break;
     case 'apres': S.apres = !S.apres; save(); render(); break;
     case 'visao': S.visao = v; save(); render(); break;
+    case 'solic-ok': { const x = S.solic.find(q => q.id === v); if (x) { x.st = 'Atendida'; save(); render(); } break; }
     case 'novo-cli': novoClienteModal(); break;
     case 'fechar': fechar(); break;
     case 'notif': { const p = $('#pop-notif'); if (p.innerHTML) { p.innerHTML = ''; break; } const u = urgencias(); p.innerHTML = `<div class="popover" role="dialog" aria-label="Notificações"><b>Notificações</b>${u.total ? `<div class="muted">${u.total} item(ns) exigem atenção.</div>` : '<div class="muted">Nenhuma notificação.</div>'}<a href="#jornal">Abrir o Jornal da LB</a></div>`; break; }

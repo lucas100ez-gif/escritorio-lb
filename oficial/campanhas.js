@@ -75,6 +75,28 @@
     }
     return l;
   }
+  // ===== Pedido de mais verba: a resposta vira uma solicitação do portal =====
+  const VERBA = 'Verba dos anúncios: ';
+  function pedidoDeVerba(c, d) {
+    // A verba real na Meta manda; sem ela, vale o orçamento combinado para o mês.
+    const resta = d.conta?.verba ?? (c.orc ? c.orc - d.mes.inv : null);
+    if (!verbaBaixa(resta)) return '';
+    const enviada = S.solic.filter(x => x.cli === c.id && x.t.startsWith(VERBA) && x.st === 'Recebida').pop();
+    const texto = resta < 1 ? 'O orçamento dos seus anúncios acabou.' : `O orçamento dos seus anúncios está acabando: restam ${BRL(resta)}.`;
+    const corpo = enviada ? `<div style="margin-top:6px"><b>Resposta enviada.</b> ${esc(enviada.t.slice(VERBA.length))}</div><div class="muted">${ehCliente() ? 'Recebemos a sua resposta e vamos dar andamento.' : 'Depois de resolver, marque como atendida no Jornal da LB.'}</div>`
+      : `<div style="margin-top:6px">Podemos colocar mais verba para os anúncios continuarem no ar?</div>${ehCliente() ? `
+      <form data-campanhas-verba style="margin-top:10px"><label>Quanto adicionar (R$, opcional) <input name="valor" type="number" min="1" max="1000000" step="0.01" placeholder="Ex.: 500"></label>
+        <div class="row" style="margin-top:10px"><button type="submit" value="sim">Sim, podem colocar mais</button><button type="submit" class="sec" value="nao" formnovalidate>Agora não</button></div></form>` : '<div class="muted" style="margin-top:6px">O cliente vê esta mensagem no portal, com os botões para responder. A resposta aparece no Jornal da LB.</div>'}`;
+    return `<div class="card" data-pedido-verba style="border:1px solid var(--bad);margin-bottom:14px"><h3>${texto}</h3>${corpo}</div>`;
+  }
+  document.addEventListener('submit', e => {
+    if (!e.target.matches('[data-campanhas-verba]')) return;
+    e.preventDefault();
+    const c = S.clientes.find(q => q.id === S.cli), valor = Number(new FormData(e.target).get('valor')) || 0;
+    if (!c || !ehCliente()) return;
+    S.solic.push({id: uid(), cli: c.id, t: VERBA + (e.submitter?.value === 'nao' ? 'não colocar mais por enquanto.' : valor ? `pode colocar mais ${BRL(valor)}.` : 'pode colocar mais. Valor a combinar.'), st: 'Recebida'});
+    save(); render();
+  });
   function vOrcamento(c, d) {
     const falta = c.orc ? c.orc - d.mes.inv : null, usado = c.orc ? d.mes.inv / c.orc * 100 : 0, porDia = d.campanhas.reduce((s, q) => s + (q.orc?.dia || 0), 0), v = d.conta?.verba;
     const linha = (t, valor, nota = '', cor = '') => `<div class="kpi"><span>${t}</span><b style="${cor ? `color:var(--${cor})` : ''}">${valor}</b>${nota ? `<span class="muted">${nota}</span>` : ''}</div>`;
@@ -108,7 +130,7 @@
     const porDia = d.dias.map(q => sel ? q.inv[sel.id] || 0 : Object.values(q.inv).reduce((s, v) => s + v, 0));
     const tot = d.campanhas.reduce((s, q) => s + q.atual.inv, 0);
     const al = alertasDeOrcamento(c, d), cri = detalhe('criativos', c, sel?.id || ''), mal = ruins(cri.d);
-    return rodape(d, x) + (al.length ? caixa('bad', 'Atenção ao orçamento', al) : '')
+    return rodape(d, x) + (al.length ? caixa('bad', 'Atenção ao orçamento', al) : '') + pedidoDeVerba(c, d)
       + (mal.length ? caixa('bad', mal.length === 1 ? '1 anúncio com desempenho ruim' : mal.length + ' anúncios com desempenho ruim', mal.map(q => `<b>${esc(q.nome)}</b> (${esc(q.campanha)}): ${esc(q.saude.obs[0])}`), '<div style="margin-top:8px"><button class="sec" data-act="aba" data-v="criativos">Ver a saúde dos anúncios</button></div>') : '') + `<div class="kpis">
       ${k('Investimento', m.inv, a.inv, 'neutro', BRL)}${k('Alcance único', m.alc, a.alc, 'sobe', NUM)}${k('Mensagens', m.msg, a.msg, 'sobe', NUM)}
       ${k('Leads', m.leads, a.leads, 'sobe', NUM)}${k(nomeCusto, custoDe(alvo, 'atual'), custoDe(alvo, 'anterior'), 'desce', DEC, 'sem campanhas de leads com resultado')}${k('CTR do link', ctr(m), ctr(a), 'sobe', PCT, 'sem impressões no período')}

@@ -31,6 +31,7 @@
   }
 
   const COLS_CLI = 'id,codigo,nome,status,segmento,cidade,cor,orcamento_midia,inadimplente,arquivado_em';
+  const daSolic = x => ({id: x.id, cli: porBanco.get(x.client_id)?.app, t: x.texto, st: x.status});
   async function carregarDados(admin) {
     const nada = Promise.resolve([]);
     const [cli, mens, reun, sol, tar, opp, ctr] = await Promise.all([
@@ -48,7 +49,7 @@
       return {id, nome: c.nome, seg: c.segmento || '', cidade: c.cidade || '—', cor: /^#[0-9a-f]{3,8}$/i.test(c.cor) ? c.cor : '#467BB4', mens: valor.get(c.id) || 0, orc: Number(c.orcamento_midia), diaVenc: dia.get(c.id) || undefined, status: c.status === 'ativo' && !c.arquivado_em ? 'ativo' : 'inativo', inad: c.inadimplente};
     });
     S.reunioes = reun.filter(r => r.status !== 'cancelado').map(r => ({id: r.id, data: r.inicio.slice(0, 10), hora: r.inicio.slice(11, 16), cli: nomeEmpresa(r.client_id), pauta: r.pauta || ''}));
-    S.solic = sol.map(x => ({id: x.id, cli: porBanco.get(x.client_id)?.app, t: x.texto, st: x.status}));
+    S.solic = sol.map(daSolic);
     S.tarefas = tar.map(t => ({id: t.id, t: t.titulo, cli: nomeEmpresa(t.client_id), resp: t.responsavel || '', pri: t.prioridade === 'media' ? 'média' : t.prioridade, prazo: t.prazo, feita: t.status === 'concluida', origem: t.origem === 'manual' ? 'Manual' : t.origem}));
     S.opps = opp.map(o => ({id: o.id, nome: o.titulo || o.nome_empresa, cli: o.nome_empresa, valor: Number(o.valor_potencial), etapa: EST[o.estagio]}));
     S.contratos = ctr.filter(c => c.status === 'assinado').map(c => ({id: c.id, cli: nomeEmpresa(c.client_id) || c.contratante, modelo: 'Gestão de tráfego pago', status: 'Ativo', inicio: c.inicio, fim: c.fim, valor: Number(c.valor_mensal)}));
@@ -110,6 +111,14 @@
       avisar(e.code === '23505' ? 'Não foi salvo: já existe um registro com este nome ou número.' : 'A última alteração não foi salva. Confira sua conexão e tente de novo.');
     }).finally(() => { pendentes--; });
   }
+  // Com o Jornal aberto, os pedidos dos clientes chegam sem recarregar a página.
+  setInterval(async () => {
+    if (!S.sessao || S.perfil !== 'admin' || document.hidden || pendentes || rota() !== 'jornal') return;
+    const sessao = S, sol = await ler('solicitacoes', 'id,client_id,texto,status,criado_em', 'criado_em').catch(() => null);
+    if (!sol || S !== sessao || pendentes || sol.length === S.solic.length) return;
+    S.solic = sol.map(daSolic); foto.solic = new Map(S.solic.map(x => [x.id, JSON.stringify(x)]));
+    if (rota() === 'jornal') render();
+  }, 60000);
   const PREFS = ['tema', 'recolhido', 'periodo', 'visao'];
   save = function () {
     // Neste aparelho ficam só preferências de tela; dados de clientes, nunca.
