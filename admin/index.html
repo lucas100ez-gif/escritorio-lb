@@ -316,7 +316,7 @@ const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k
 // Com Supabase configurado o painel trabalha só com dados reais: o que ainda não tem fonte aparece como "sem dados", nunca estimado.
 const REAL = !!window.LB_CONFIG;
 // Números reais das campanhas: campanhas.js troca estas funções. null = sem dados ainda.
-const CAMPANHAS_REAIS = {opcoes: () => '', jornal: () => null, total: () => null};
+const CAMPANHAS_REAIS = {opcoes: () => '', jornal: () => null, total: () => null, saude: () => null};
 // Os trechos entre demo:inicio e demo:fim são fictícios e montar-site.mjs os esvazia no site publicado.
 // ===== Dados demonstrativos (fictícios) =====
 const CLIENTES = [];
@@ -449,7 +449,7 @@ function rotulosDias(n) {
 }
 // Classificação: verde, amarelo, vermelho ou cinza (dados insuficientes)
 function classifica(c) {
-  if (REAL) return c.inad ? {k:'warn', t:'Atenção', ord:1} : {k:'neu', t:'Dados insuficientes', ord:3};
+  if (REAL) { const s = CAMPANHAS_REAIS.saude(c) || {k:'neu', t:'Dados insuficientes', ord:3}; return c.inad && s.ord > 1 ? {k:'warn', t:'Atenção', ord:1} : s; }
   const m = met(c, 'todas');
   if (m.leads < 5) return {k:'neu', t:'Dados insuficientes', ord:3};
   if (m.cpl > 75) return {k:'bad', t:'Muita atenção', ord:0};
@@ -476,13 +476,20 @@ function barras(vals, labels, cor, h = 160, unidade = '') {
     vals.map((v, i) => { const bh = v / max * (h - 16); return `<rect x="${i*bw + bw*0.15}" y="${h - bh}" width="${bw*0.7}" height="${bh}" rx="4" fill="${cor}"><title>${esc(labels[i])}: ${esc(NUM(v))}${esc(unidade)}</title></rect>` + (poucos ? `<text class="ax" x="${i*bw + bw/2}" y="${h - bh - 4}" text-anchor="middle">${esc(NUM(v))}</text>` : '') + (i % passo === 0 || i === n - 1 ? `<text class="ax" x="${i*bw + bw/2}" y="${h + 16}" text-anchor="middle">${esc(labels[i])}</text>` : ''); }).join('') + `</svg>`;
 }
 function prox6() { const d = new Date(); return Array.from({length: 6}, (_, i) => MESES[(d.getMonth() + i) % 12]); }
+// Dias até o próximo pagamento da mensalidade (0 = hoje). O dia vai de 1 a 28, então existe em todos os meses.
+function diasParaPagar(c) {
+  const h = new Date(), p = new Date(h.getFullYear(), h.getMonth() + (h.getDate() > c.diaVenc ? 1 : 0), c.diaVenc);
+  return Math.round((p - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5);
+}
+const emDias = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
 function urgencias() {
   const atras = S.tarefas.filter(t => !t.feita && diffDias(t.prazo, hojeISO()) < 0);
   const venc = S.contratos.filter(c => { const d = diffDias(c.fim, hojeISO()); return d >= 0 && d <= 60; });
   const prox = S.reunioes.filter(r => { const d = diffDias(r.data, hojeISO()); return d >= 0 && d <= 2; });
   const inad = ativos().filter(c => c.inad);
   const muita = ativos().filter(c => classifica(c).ord === 0);
-  return {atras, venc, prox, inad, muita, total: atras.length + venc.length + prox.length + inad.length + muita.length};
+  const pag = ativos().filter(c => c.diaVenc && !c.inad && diasParaPagar(c) <= 3);
+  return {atras, venc, prox, inad, muita, pag, total: atras.length + venc.length + prox.length + inad.length + muita.length + pag.length};
 }
 
 // ===== Acesso =====
@@ -544,7 +551,7 @@ function vJornal() {
     const cl = classifica(c), m = REAL ? CAMPANHAS_REAIS.jornal(c) : met(c, 'todas'), v = (k, f) => m?.[k] == null ? '—' : f(m[k]);
     return `<div class="card" style="border-top:3px solid ${c.cor}">
       <div class="between"><b>${esc(c.nome)}</b><span class="pill ${cl.k}">${cl.t}</span></div>
-      <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>
+      <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>${cl.motivo ? `<div style="margin-top:6px;color:var(--${cl.k})">${esc(cl.motivo)}</div>` : ''}
       <div class="kpis" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">
         <div class="kpi"><span>Investimento</span><b style="font-size:16px">${v('inv', BRL)}</b></div>
         <div class="kpi"><span>CPL</span><b style="font-size:16px">${v('cpl', DEC)}</b></div>
@@ -555,8 +562,9 @@ function vJornal() {
       <div style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área do cliente</button></div>
     </div>`; }).join('');
   const urgentes = [
-    ...u.muita.map(c => ({t:`Muita atenção: ${c.nome} (CPL ${DEC(met(c,'todas').cpl)})`, go:'cliente', cli:c.id})),
+    ...u.muita.map(c => ({t:`Muita atenção: ${c.nome} (${REAL ? classifica(c).motivo : 'CPL ' + DEC(met(c,'todas').cpl)})`, go:'cliente', cli:c.id})),
     ...u.inad.map(c => ({t:`Mensalidade em atraso: ${c.nome} (${BRL(c.mens)})`, go:'financeiro'})),
+    ...u.pag.map(c => ({t:`Mensalidade vence ${emDias(diasParaPagar(c))}: ${c.nome} (${BRL(c.mens)})`, go:'financeiro'})),
     ...u.atras.map(t => ({t:`Tarefa atrasada: ${t.t}`, go:'tarefas'})),
     ...u.venc.map(c => ({t:`Contrato vence em ${diffDias(c.fim, hojeISO())} dias: ${c.cli}`, go:'contratos'})),
     ...u.prox.map(r => ({t:`Reunião em ${dataBR(r.data)} às ${r.hora}: ${r.cli}`, go:'agenda'}))
@@ -624,13 +632,13 @@ function listaClientes() {
   const lista = S.clientes.filter(c => (S.filtroStatus === 'todos' || c.status === S.filtroStatus) && (!q || c.nome.toLowerCase().includes(q) || c.seg.toLowerCase().includes(q)));
   if (!lista.length) return `<div class="card muted">${REAL && !S.clientes.length ? 'Nenhum cliente cadastrado ainda. Use o botão "+ Novo cliente" para começar.' : 'Nenhum cliente encontrado com este filtro.'}</div>`;
   if (S.visao === 'tabela') return `<div class="card" style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Segmento</th><th>Cidade</th><th>Saúde</th><th>Mensalidade</th><th>Financeiro</th><th></th></tr></thead><tbody>
-    ${lista.map(c => { const cl = classifica(c); return `<tr><td>${esc(c.nome)}</td><td>${esc(c.seg)}</td><td>${esc(c.cidade)}</td><td><span class="pill ${cl.k}">${cl.t}</span></td><td class="num">${BRL(c.mens)}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td><td><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir</button>${botaoAcesso(c)}</td></tr>`; }).join('')}
+    ${lista.map(c => { const cl = classifica(c); return `<tr><td>${esc(c.nome)}</td><td>${esc(c.seg)}</td><td>${esc(c.cidade)}</td><td><span class="pill ${cl.k}">${cl.t}</span></td><td class="num">${BRL(c.mens)}${c.diaVenc ? `<div class="muted">todo dia ${c.diaVenc}</div>` : ''}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td><td><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir</button>${botaoAcesso(c)}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   return `<div class="grid2">${lista.map(c => { const cl = classifica(c); return `
     <div class="card" style="border-left:4px solid ${c.cor}">
       <div class="between"><b>${esc(c.nome)}</b><span class="pill ${cl.k}">${cl.t}</span></div>
       <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>
-      <div class="num" style="margin-top:6px">Mensalidade ${BRL(c.mens)} · ${c.inad?'<span style="color:var(--warn)">em atraso</span>':REAL?'sem atraso registrado':'em dia'}</div>
+      <div class="num" style="margin-top:6px">Mensalidade ${BRL(c.mens)}${c.diaVenc ? ', todo dia ' + c.diaVenc : ''} · ${c.inad?'<span style="color:var(--warn)">em atraso</span>':REAL?'sem atraso registrado':'em dia'}</div>
       <div class="row" style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área individual</button>${botaoAcesso(c)}</div>
     </div>`; }).join('')}</div>`;
 }
@@ -767,7 +775,8 @@ function vCliente() {
     const rs = S.reunioes.filter(r => r.cli === c.nome);
     corpo = `<div class="card"><h3>Reuniões</h3>${rs.length ? rs.map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="num">${dataBR(r.data)} às ${r.hora}</b><div class="muted">${esc(r.pauta)}</div></div>`).join('') : '<div class="muted">Nenhuma reunião agendada.</div>'}</div>`;
   } else if (aba === 'financeiro') {
-    corpo = `<div class="card"><h3>Sua mensalidade</h3><div class="kpi"><span>Valor mensal</span><b>${BRL(c.mens)}</b></div>
+    corpo = `<div class="card"><h3>Sua mensalidade</h3><div class="kpi"><span>Valor mensal</span><b>${BRL(c.mens)}</b></div>${c.diaVenc ? `
+      <div style="margin-top:8px">Pagamento todo dia <b>${c.diaVenc}</b>. O próximo é ${diasParaPagar(c) < 2 ? emDias(diasParaPagar(c)) : emDias(diasParaPagar(c)).replace('em ', 'daqui a ')}.</div>` : ''}
       <div style="margin-top:8px"><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></div>
       <div class="muted" style="margin-top:8px">Mostramos apenas os dados da sua conta.</div></div>`;
   } else if (aba === 'solicitacoes') {
@@ -824,8 +833,8 @@ function vFinanceiro() {
     <div class="card"><h3>Projeção de lucro mensal</h3>${REAL ? semDesp : barras(lucro.map(v => Math.max(v, 0)), meses, '#23804e')}</div>
   </div>
   <div class="card" style="overflow-x:auto"><h3>Distribuição de receita por cliente</h3>
-    <table><thead><tr><th>Cliente</th><th>Mensalidade</th><th>Participação</th><th>Situação</th></tr></thead><tbody>
-    ${ativos().map(c => `<tr><td>${esc(c.nome)}</td><td class="num">${BRL(c.mens)}</td><td class="num">${PCT(c.mens / tot * 100)}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td></tr>`).join('')}
+    <table><thead><tr><th>Cliente</th><th>Mensalidade</th><th>Dia do pagamento</th><th>Participação</th><th>Situação</th></tr></thead><tbody>
+    ${ativos().map(c => `<tr><td>${esc(c.nome)}</td><td class="num">${BRL(c.mens)}</td><td>${c.diaVenc ? 'Todo dia ' + c.diaVenc : '<span class="muted">Não definido</span>'}</td><td class="num">${PCT(c.mens / tot * 100)}</td><td><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></td></tr>`).join('')}
     </tbody></table></div>
   ${REAL ? '' : '<div class="row"><button data-act="simular-pagamento">Simular registro de pagamento</button><span class="muted">Simulação local. Nenhum pagamento real é registrado.</span></div>'}`;
 }
@@ -1335,6 +1344,7 @@ function novoClienteModal() {
     <label>Segmento <select name="seg"${REAL ? ' required' : ''}>${REAL ? '<option value="">Selecione</option>' : ''}${SEGMENTOS.map(s => `<option>${s}</option>`).join('')}</select></label>
     <label>Cidade <input name="cidade" placeholder="Cidade-UF"></label>
     <label>Mensalidade (R$) <input name="mens" type="number" min="0" ${REAL ? 'step="0.01" required' : 'step="10" value="1500"'}></label>
+    ${REAL ? '<label>Dia do pagamento da mensalidade <input name="diaVenc" type="number" min="1" max="28" step="1" placeholder="1 a 28"></label>' : ''}
     <label>Orçamento de mídia mensal (R$) <input name="orc" type="number" min="0" ${REAL ? 'step="0.01"' : 'step="10" value="2000"'}></label>
     <div class="row"><button type="submit">Salvar cliente</button><button type="button" class="sec" data-act="fechar">Cancelar</button></div>
   </form>`);
@@ -1453,7 +1463,7 @@ document.addEventListener('submit', e => {
     if (!d.email || !d.senha) { $('#l-erro').textContent = 'Informe e-mail e senha, ou use a entrada de demonstração.'; return; }
     entrar(d.cli);
   }
-  if (k === 'novo-cli') { if (!d.nome.trim()) return; S.clientes.push({id:'c' + uid(), nome:d.nome.trim(), seg:d.seg, cidade:d.cidade || '—', cor:'#467BB4', mens:Number(d.mens) || 0, orc:Number(d.orc) || 0, status:'ativo', inad:false}); save(); fechar(); location.hash = '#clientes'; render(); }
+  if (k === 'novo-cli') { if (!d.nome.trim()) return; S.clientes.push({id:'c' + uid(), nome:d.nome.trim(), seg:d.seg, cidade:d.cidade || '—', cor:'#467BB4', mens:Number(d.mens) || 0, orc:Number(d.orc) || 0, diaVenc:Number(d.diaVenc) || undefined, status:'ativo', inad:false}); save(); fechar(); location.hash = '#clientes'; render(); }
   if (k === 'add-opp') { S.opps.push({id:uid(), nome:d.nome, cli:d.cli || 'Prospect', valor:Number(d.valor) || 0, etapa:'Novo contato'}); save(); render(); }
   if (k === 'add-reuniao') { S.reunioes.push({id:uid(), data:d.data, hora:d.hora, cli:d.cli, pauta:d.pauta || ''}); save(); render(); }
   if (k === 'add-task') { if (!d.t.trim()) return; S.tarefas.push({id:uid(), t:d.t.trim(), cli:d.cli, resp:d.resp || 'Equipe', pri:d.pri, prazo:d.prazo || hojeISO(), feita:false, origem:'Manual'}); save(); render(); }

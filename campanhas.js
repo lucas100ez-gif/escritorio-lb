@@ -58,6 +58,40 @@
   }
   const dm = iso => iso.slice(8) + '/' + iso.slice(5, 7), faixa = j => j.since === j.until ? dm(j.since) : dm(j.since) + ' a ' + dm(j.until);
 
+  // ===== Orçamento, verba e saúde =====
+  const POUCA_VERBA = 100;
+  const caixa = (k, titulo, itens, extra = '') => `<div class="card" role="${k === 'bad' ? 'alert' : 'status'}" style="border:1px solid var(--${k});border-left:5px solid var(--${k});background:color-mix(in srgb,var(--${k}) 9%,var(--card));margin-bottom:14px"><h3 style="color:var(--${k})">${titulo}</h3>${itens.length ? `<ul style="margin:0;padding-left:18px">${itens.map(t => `<li style="margin:4px 0">${t}</li>`).join('')}</ul>` : ''}${extra}</div>`;
+  const CONTA = {2: 'A conta de anúncios está desativada na Meta.', 3: 'Há um pagamento pendente na conta de anúncios da Meta.', 7: 'A Meta está analisando a conta de anúncios por risco.', 8: 'Há um pagamento em processamento na conta de anúncios.', 9: 'A conta está em período de tolerância por falta de pagamento.', 100: 'A conta de anúncios está sendo encerrada.', 101: 'A conta de anúncios foi encerrada na Meta.'};
+  const verbaBaixa = v => v != null && v <= POUCA_VERBA;
+  const textoVerba = v => v < 1 ? 'A verba dos anúncios acabou. Os anúncios param até entrar mais verba.' : `O orçamento está acabando: restam ${BRL(v)} de verba para os anúncios. Quando acabar, eles param.`;
+  function alertasDeOrcamento(c, d) {
+    const l = [];
+    if (CONTA[d.conta?.situacao]) l.push(CONTA[d.conta.situacao]);
+    if (verbaBaixa(d.conta?.verba)) l.push(textoVerba(d.conta.verba));
+    if (c.orc) {
+      const falta = c.orc - d.mes.inv;
+      if (falta < 0) l.push(`O gasto do mês passou ${BRL(-falta)} do orçamento combinado.`);
+      else if (falta <= POUCA_VERBA) l.push(`Restam só ${BRL(falta)} do orçamento combinado para o mês.`);
+    }
+    return l;
+  }
+  function vOrcamento(c, d) {
+    const falta = c.orc ? c.orc - d.mes.inv : null, usado = c.orc ? d.mes.inv / c.orc * 100 : 0, porDia = d.campanhas.reduce((s, q) => s + (q.orc?.dia || 0), 0), v = d.conta?.verba;
+    const linha = (t, valor, nota = '', cor = '') => `<div class="kpi"><span>${t}</span><b style="${cor ? `color:var(--${cor})` : ''}">${valor}</b>${nota ? `<span class="muted">${nota}</span>` : ''}</div>`;
+    return `<div class="card" style="margin-top:14px"><h3>Orçamento dos anúncios</h3><div class="kpis">
+      ${linha('Verba disponível agora', v == null ? '—' : BRL(v), v == null ? 'a Meta não informa nesta conta' : d.conta.origem === 'saldo' ? 'saldo na conta da Meta' : 'até o limite de gastos da conta', verbaBaixa(v) ? 'bad' : '')}
+      ${linha('Orçamento do mês', c.orc ? BRL(c.orc) : '—', c.orc ? '' : 'não definido no cadastro')}
+      ${linha('Já gasto no mês', BRL(d.mes.inv), c.orc ? PCT(usado) + ' do orçamento' : '')}
+      ${linha('Resta no mês', falta == null ? '—' : BRL(Math.max(0, falta)), falta < 0 ? 'orçamento ultrapassado' : '', falta != null && falta <= POUCA_VERBA ? 'bad' : '')}
+      ${linha('Programado por dia', porDia ? BRL(porDia) : '—', 'soma das campanhas ativas')}</div>
+      ${c.orc ? `<div role="img" aria-label="${PCT(usado)} do orçamento do mês usado" style="background:var(--line);border-radius:4px;height:10px;overflow:hidden;margin-top:10px"><div style="width:${Math.min(100, usado)}%;height:100%;background:${falta <= POUCA_VERBA ? 'var(--bad)' : c.cor}"></div></div>` : ''}</div>`;
+  }
+  const PARADO = /PAUSED|ARCHIVED|DELETED/;
+  const ruins = d => d?.anuncios?.filter(q => q.saude?.k === 'bad' && !PARADO.test(q.situacao)) || [];
+  const textoOrc = o => !o ? '—' : [o.dia ? `${BRL(o.dia)} por dia` : '', o.total ? `${BRL(o.total)} no total<div class="muted">restam ${BRL(o.resta)}</div>` : ''].filter(Boolean).join('<br>') || '—';
+  const NOTA = {ABOVE_AVERAGE: ['ok', 'acima da média'], AVERAGE: ['neu', 'na média'], BELOW_AVERAGE_35: ['warn', 'abaixo da média'], BELOW_AVERAGE_20: ['bad', 'ruim'], BELOW_AVERAGE_10: ['bad', 'muito ruim']};
+  const nota = (t, v) => { const [k, x] = NOTA[v] || ['neu', 'sem nota ainda']; return `<span class="pill ${k}">${t}: ${x}</span>`; };
+
   // ===== Abas do cliente =====
   function rodape(d, x) {
     const h = new Date(d.buscadoEm).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
@@ -73,10 +107,12 @@
     const k = (t, v, va, melhor, f, vazio) => `<div class="card kpi"><span>${t}</span><b>${v == null ? '—' : f(v)}</b>${v == null ? `<span class="muted">${vazio}</span>` : htmlVar(v, va, melhor)}</div>`;
     const porDia = d.dias.map(q => sel ? q.inv[sel.id] || 0 : Object.values(q.inv).reduce((s, v) => s + v, 0));
     const tot = d.campanhas.reduce((s, q) => s + q.atual.inv, 0);
-    return rodape(d, x) + `<div class="kpis">
+    const al = alertasDeOrcamento(c, d), cri = detalhe('criativos', c, sel?.id || ''), mal = ruins(cri.d);
+    return rodape(d, x) + (al.length ? caixa('bad', 'Atenção ao orçamento', al) : '')
+      + (mal.length ? caixa('bad', mal.length === 1 ? '1 anúncio com desempenho ruim' : mal.length + ' anúncios com desempenho ruim', mal.map(q => `<b>${esc(q.nome)}</b> (${esc(q.campanha)}): ${esc(q.saude.obs[0])}`), '<div style="margin-top:8px"><button class="sec" data-act="aba" data-v="criativos">Ver a saúde dos anúncios</button></div>') : '') + `<div class="kpis">
       ${k('Investimento', m.inv, a.inv, 'neutro', BRL)}${k('Alcance único', m.alc, a.alc, 'sobe', NUM)}${k('Mensagens', m.msg, a.msg, 'sobe', NUM)}
       ${k('Leads', m.leads, a.leads, 'sobe', NUM)}${k(nomeCusto, custoDe(alvo, 'atual'), custoDe(alvo, 'anterior'), 'desce', DEC, 'sem campanhas de leads com resultado')}${k('CTR do link', ctr(m), ctr(a), 'sobe', PCT, 'sem impressões no período')}
-    </div>
+    </div>${vOrcamento(c, d)}
     <div class="card" style="margin-top:14px;overflow-x:auto"><h3>Resultados por objetivo de campanha</h3>${!gs.length ? '<div class="muted">Nenhuma campanha com veiculação neste período.</div>' : `
       <table><thead><tr><th>Objetivo</th><th>Campanhas</th><th>Investimento</th><th>Resultado principal</th><th>Variação do resultado</th><th>Custo por resultado</th><th>Variação do custo</th></tr></thead><tbody>
       ${gs.map(g => `<tr${sel && g.cs.includes(sel) ? ' style="background:var(--sel)"' : ''}><td><b>${TIPOS[g.tipo].nome}</b></td><td>${g.cs.map(q => esc(q.nome)).join(', ')}</td><td class="num">${BRL(g.atual.inv)}</td>
@@ -95,23 +131,28 @@
   }
   function vCampanhas(c, d, x) {
     const sel = escolhida(d), l = sel ? [sel] : d.campanhas;
-    return rodape(d, x) + `<div class="card" style="overflow-x:auto"><h3>Campanhas</h3>${!l.length ? '<div class="muted">Nenhuma campanha com veiculação neste período nem no anterior.</div>' : `<table><thead><tr><th>Campanha</th><th>Objetivo</th><th>Investimento</th><th>Resultado principal</th><th>Custo por resultado</th><th>Variação do custo</th><th>Situação</th></tr></thead><tbody>
-      ${l.map(q => { const cu = custo(q.atual.inv, q.atual.res, q.tipo); return `<tr><td>${esc(q.nome)}</td><td>${TIPOS[q.tipo].nome}</td><td class="num">${BRL(q.atual.inv)}</td><td class="num">${q.atual.res == null ? 'Indisponível' : NUM(q.atual.res)} <span class="muted">${TIPOS[q.tipo].res}</span></td>
+    return rodape(d, x) + `<div class="card" style="overflow-x:auto"><h3>Campanhas</h3>${!l.length ? '<div class="muted">Nenhuma campanha com veiculação neste período nem no anterior.</div>' : `<table><thead><tr><th>Campanha</th><th>Objetivo</th><th>Orçamento</th><th>Investimento</th><th>Resultado principal</th><th>Custo por resultado</th><th>Variação do custo</th><th>Situação</th></tr></thead><tbody>
+      ${l.map(q => { const cu = custo(q.atual.inv, q.atual.res, q.tipo); return `<tr><td>${esc(q.nome)}</td><td>${TIPOS[q.tipo].nome}</td><td class="num">${textoOrc(q.orc)}</td><td class="num">${BRL(q.atual.inv)}</td><td class="num">${q.atual.res == null ? 'Indisponível' : NUM(q.atual.res)} <span class="muted">${TIPOS[q.tipo].res}</span></td>
         <td class="num">${cu == null ? '—' : DEC(cu)}${TIPOS[q.tipo].porMil ? ' <span class="muted">por mil</span>' : ''}</td><td>${htmlVar(cu, custo(q.anterior.inv, q.anterior.res, q.tipo), 'desce')}</td><td>${pilula(q.situacao)}</td></tr>`; }).join('')}
       </tbody></table>`}</div>`;
   }
-  const FORMATO = {VIDEO: 'Vídeo', PHOTO: 'Imagem', SHARE: 'Imagem ou carrossel', STATUS: 'Publicação'};
+  const FORMATO = {video: 'Vídeo', reels: 'Vídeo (Reels)', carrossel: 'Carrossel', catalogo: 'Catálogo de produtos', foto: 'Foto', card: 'Card (imagem com botão)', post: 'Post', misto: 'Vídeo e imagem (a Meta alterna)'};
   function vCriativos(c, d, x) {
     if (!d.anuncios.length) return rodape(d, x) + cartao('Saúde dos criativos', 'Nenhum anúncio com veiculação neste período.');
-    return rodape(d, x) + `<div class="info">Os ${d.anuncios.length === 1 ? 'dados são do anúncio' : d.anuncios.length + ' anúncios'} com maior investimento no período.</div><div class="grid2">${d.anuncios.map(q => {
-      const m = q.atual, f = freq(m), ct = ctr(m), ca = ctr(q.anterior), caiu = ca != null && ct != null && ct < ca, cansado = f > 2.4 && caiu;
-      const st = m.imp < 1000 ? ['neu', 'Poucos dados'] : cansado ? ['warn', 'Sinais de fadiga'] : ct > 1.2 ? ['ok', 'Bom desempenho'] : ['neu', 'Em observação'];
-      const nota = m.imp < 1000 ? 'Menos de mil impressões: ainda é cedo para avaliar.' : cansado ? 'Frequência acima de 2,4 e CTR menor que no período anterior. Vale trocar o criativo ou ampliar o público.' : ct > 1.2 ? 'CTR do link acima de 1,2%.' : 'CTR do link até 1,2%, sem sinais de fadiga.';
-      return `<div class="card">${q.img ? `<img src="${esc(q.img)}" alt="Miniatura do anúncio ${esc(q.nome)}" referrerpolicy="no-referrer" loading="lazy" style="width:100%;max-height:320px;object-fit:contain;border-radius:10px;background:var(--line)">` : `<div class="thumb" style="--c:${c.cor}">Miniatura indisponível</div>`}
-        <div class="between" style="margin-top:8px"><b>${esc(q.nome)}</b><span class="pill ${st[0]}">${st[1]}</span></div>
-        <div class="muted">${FORMATO[q.formato] ? FORMATO[q.formato] + ' · ' : ''}${esc(q.campanha)}</div>
-        <div class="muted num" style="margin-top:6px">Investimento ${BRL(m.inv)} · Impressões ${NUM(m.imp)} · CTR ${ct == null ? '—' : PCT(ct)} · CPC ${m.cliq ? DEC(m.inv / m.cliq) : '—'} · Frequência ${f ? f.toFixed(2).replace('.', ',') : '—'}${m.leads ? ' · Leads ' + NUM(m.leads) : ''}${m.msg ? ' · Conversas ' + NUM(m.msg) : ''}</div>
-        <div class="muted" style="margin-top:6px">${nota}</div></div>`; }).join('')}</div>`;
+    const parado = q => PARADO.test(q.situacao), ORD = {bad: 0, warn: 1, ok: 2, neu: 3}, ordem = q => parado(q) ? 4 : ORD[q.saude.k];
+    const l = [...d.anuncios].sort((a, b) => ordem(a) - ordem(b) || b.atual.inv - a.atual.inv), conta = n => l.filter(q => ordem(q) === n).length;
+    const NOME = {bad: 'Ruim', warn: 'Atenção', ok: 'Bom', neu: 'Poucos dados'};
+    return rodape(d, x) + `<div class="row" style="margin-bottom:10px">${[['bad', conta(0), 'ruim', 'ruins'], ['warn', conta(1), 'pede atenção', 'pedem atenção'], ['ok', conta(2), 'bom', 'bons'], ['neu', conta(3), 'com poucos dados', 'com poucos dados'], ['neu', conta(4), 'pausado', 'pausados']].filter(q => q[1]).map(([k, n, um, v]) => `<span class="pill ${k}">${n} ${n === 1 ? um : v}</span>`).join('')}</div>
+    <div class="info" style="margin-bottom:14px">${l.length === 1 ? 'Anúncio com veiculação no período.' : `Os ${l.length} anúncios com maior investimento no período, com os piores primeiro.`} As notas comparam cada anúncio com outros que disputam o mesmo público e só aparecem a partir de 500 impressões.</div><div class="grid2">${l.map(q => {
+      const m = q.atual, f = freq(m), ct = ctr(m), pa = parado(q), k = pa ? 'neu' : q.saude.k, grave = k === 'bad', obs = q.saude.obs.length ? q.saude.obs : [k === 'ok' ? 'Sem problemas no período.' : m.imp < 1000 ? 'Menos de mil impressões: ainda é cedo para avaliar.' : 'Sem problemas no período.'];
+      return `<div class="card" data-saude="${k}"${grave ? ' style="border:2px solid var(--bad)"' : ''}>${q.img ? `<img src="${esc(q.img)}" alt="Miniatura do anúncio ${esc(q.nome)}" referrerpolicy="no-referrer" loading="lazy" style="width:100%;max-height:320px;object-fit:contain;border-radius:10px;background:var(--line)">` : `<div class="thumb" style="--c:${c.cor}">Miniatura indisponível</div>`}
+        <div class="between" style="margin-top:8px"><b>${esc(q.nome)}</b><span class="pill ${k}">${pa ? 'Pausado' : NOME[k]}</span></div>
+        <div class="muted">Formato: <b>${FORMATO[q.formato] || 'não informado pela Meta'}</b></div>
+        <div class="muted">Campanha: ${esc(q.campanha)}</div>${/^https:\/\//.test(q.link || '') ? `
+        <div style="margin-top:6px"><a href="${esc(q.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--pri,inherit);font-weight:600">${/video|reels/.test(q.formato) ? 'Assistir ao anúncio' : 'Abrir o anúncio'} ↗</a></div>` : ''}
+        <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--${k}) 10%,var(--card));${grave ? 'color:var(--bad);' : ''}"><b>Observação:</b> ${obs.map(esc).join(' ')}</div>
+        <div class="row" style="margin-top:8px;gap:6px">${nota('Qualidade', q.notas.qualidade)}${nota('Engajamento', q.notas.engajamento)}${nota('Conversão', q.notas.conversao)}</div>
+        <div class="muted num" style="margin-top:8px">Investimento ${BRL(m.inv)} · Impressões ${NUM(m.imp)} · CTR ${ct == null ? '—' : PCT(ct)} · CPC ${m.cliq ? DEC(m.inv / m.cliq) : '—'} · Frequência ${f ? f.toFixed(2).replace('.', ',') : '—'}${m.leads ? ' · Leads ' + NUM(m.leads) : ''}${m.msg ? ' · Conversas ' + NUM(m.msg) : ''}</div></div>`; }).join('')}</div>`;
   }
   const GENERO = {female: 'Feminino', male: 'Masculino', unknown: 'Não informado'};
   function vPublico(c, d, x) {
@@ -160,6 +201,18 @@
     if (!q) return null;
     if (q.erro) return {erro: q.erro};
     return {inv: q.semana.inv, leads: q.semana.leads, cpl: q.semana.cpl ?? null, saldo: c.orc ? Math.max(0, c.orc - q.mes.inv) : null};
+  };
+  // Saúde do cliente: verba, conta na Meta, orçamento do mês e anúncios no ar nos últimos 7 dias.
+  function saudeDe(q, c) {
+    const a = q.anuncios || {bad: 0, warn: 0, ok: 0, neu: 0}, muita = c ? alertasDeOrcamento(c, q) : [], n = (v, um, varios) => v === 1 ? '1 ' + um : v + ' ' + varios;
+    if (a.bad) muita.push(n(a.bad, 'anúncio com desempenho ruim', 'anúncios com desempenho ruim') + '.');
+    if (muita.length) return {k: 'bad', t: 'Muita atenção', ord: 0, motivo: muita.join(' ')};
+    if (a.warn) return {k: 'warn', t: 'Atenção', ord: 1, motivo: n(a.warn, 'anúncio pede atenção', 'anúncios pedem atenção') + '.'};
+    return a.ok ? {k: 'ok', t: 'Saudável', ord: 2} : null;
+  }
+  CAMPANHAS_REAIS.saude = c => {
+    const q = S.sessao && resumo().d?.itens.find(i => i.empresa === idEmpresa(c.id));
+    return q && !q.erro ? saudeDe(q, c) : null;
   };
   CAMPANHAS_REAIS.total = k => {
     const l = (resumo().d?.itens || []).filter(q => !q.erro && ativos().some(c => idEmpresa(c.id) === q.empresa));
