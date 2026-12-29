@@ -409,6 +409,9 @@
   render = function () { renderComIA(); if (S.sessao) { marcarIA(); travarZiri(); } };
   document.addEventListener('change', e => { if (e.target.matches('[data-nuvem-ia]')) { S.iaZiri = e.target.value; save(); } });
 
+  // Usado pelos arquivos de cada integração (campanhas.js, biblioteca.js...), carregados depois deste.
+  window.LB_NUVEM = {sb, idEmpresa, avisar};
+
   // ===== Eventos: chegam aqui antes do painel =====
   const falhou = e => { console.error(e); if (S.sessao) avisar('Não foi possível concluir. Tente novamente.'); else { avisoLogin(''); erroLogin('Não foi possível conectar. Tente novamente.'); } };
   document.addEventListener('click', e => {
