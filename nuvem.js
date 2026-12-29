@@ -376,7 +376,7 @@
     })().catch(e => { r.t = e.message; r.erro = true; }).finally(() => {
       r.espera = false;
       if (S !== sessao) return;
-      renderChat(); travarZiri(); carregarIAs();
+      renderChat(); travarZiri(); carregarIAs().then(() => { $('#chat').scrollTop = $('#chat').scrollHeight; });
     });
   };
   function travarZiri() {
