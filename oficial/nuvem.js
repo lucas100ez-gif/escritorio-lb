@@ -327,6 +327,9 @@
   }
   $('#zi-painel .zi-tag').textContent = 'Respostas automáticas com os dados cadastrados';
 
+  // Usado pelo arquivo das campanhas (campanhas.js), carregado depois deste.
+  window.LB_NUVEM = {sb, idEmpresa, avisar};
+
   // ===== Eventos: chegam aqui antes do painel =====
   const falhou = e => { console.error(e); if (S.sessao) avisar('Não foi possível concluir. Tente novamente.'); else { avisoLogin(''); erroLogin('Não foi possível conectar. Tente novamente.'); } };
   document.addEventListener('click', e => {

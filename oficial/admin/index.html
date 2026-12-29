@@ -315,6 +315,8 @@ const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k
 
 // Com Supabase configurado o painel trabalha só com dados reais: o que ainda não tem fonte aparece como "sem dados", nunca estimado.
 const REAL = !!window.LB_CONFIG;
+// Números reais das campanhas: campanhas.js troca estas funções. null = sem dados ainda.
+const CAMPANHAS_REAIS = {opcoes: () => '', jornal: () => null, total: () => null};
 // Os trechos entre demo:inicio e demo:fim são fictícios e montar-site.mjs os esvazia no site publicado.
 // ===== Dados demonstrativos (fictícios) =====
 const CLIENTES = [];
@@ -529,8 +531,8 @@ function renderNav(atual) {
 // ===== Jornal (central de comando) =====
 function vJornal() {
   const f = financeiro(), u = urgencias();
-  const invTotal = REAL ? null : ativos().reduce((s, c) => s + met(c, 'todas').inv, 0);
-  const leads = REAL ? null : ativos().reduce((s, c) => s + met(c, 'todas').leads, 0);
+  const invTotal = REAL ? CAMPANHAS_REAIS.total('inv') : ativos().reduce((s, c) => s + met(c, 'todas').inv, 0);
+  const leads = REAL ? CAMPANHAS_REAIS.total('leads') : ativos().reduce((s, c) => s + met(c, 'todas').leads, 0);
   const pend = S.tarefas.filter(t => !t.feita).length;
   const h = new Date().getHours();
   const sau = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -539,17 +541,17 @@ function vJornal() {
   ativos().forEach(c => contagem[classifica(c).k]++);
   const filtroSaude = S.saude || 'todos';
   const cards = [...ativos()].filter(c => filtroSaude === 'todos' || classifica(c).k === filtroSaude).sort((a, b) => classifica(a).ord - classifica(b).ord).map(c => {
-    const cl = classifica(c), m = REAL ? null : met(c, 'todas');
+    const cl = classifica(c), m = REAL ? CAMPANHAS_REAIS.jornal(c) : met(c, 'todas'), v = (k, f) => m?.[k] == null ? '—' : f(m[k]);
     return `<div class="card" style="border-top:3px solid ${c.cor}">
       <div class="between"><b>${esc(c.nome)}</b><span class="pill ${cl.k}">${cl.t}</span></div>
       <div class="muted">${esc(c.seg)} · ${esc(c.cidade)}</div>
       <div class="kpis" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">
-        <div class="kpi"><span>Investimento</span><b style="font-size:16px">${REAL ? '—' : BRL(m.inv)}</b></div>
-        <div class="kpi"><span>CPL</span><b style="font-size:16px">${REAL ? '—' : DEC(m.cpl)}</b></div>
-        <div class="kpi"><span>Leads</span><b style="font-size:16px">${REAL ? '—' : NUM(m.leads)}</b></div>
-        <div class="kpi"><span>Saldo de mídia${REAL ? '' : ' (demo)'}</span><b style="font-size:16px">${REAL ? '—' : BRL(m.saldo)}</b></div>
+        <div class="kpi"><span>Investimento</span><b style="font-size:16px">${v('inv', BRL)}</b></div>
+        <div class="kpi"><span>CPL</span><b style="font-size:16px">${v('cpl', DEC)}</b></div>
+        <div class="kpi"><span>Leads</span><b style="font-size:16px">${v('leads', NUM)}</b></div>
+        <div class="kpi"><span>${REAL ? 'Orçamento restante no mês' : 'Saldo de mídia (demo)'}</span><b style="font-size:16px">${v('saldo', BRL)}</b></div>
       </div>
-      <div class="muted" style="margin-top:6px">${REAL ? 'Campanhas: sem dados ainda' : 'Campanhas ativas: 3'} · Situação: ${c.inad ? '<span style="color:var(--warn)">mensalidade em atraso</span>' : REAL ? 'sem atraso registrado' : 'mensalidade em dia'}</div>
+      <div class="muted" style="margin-top:6px">${!REAL ? 'Campanhas ativas: 3' : m?.erro ? esc(m.erro) : m ? 'Campanhas: últimos 7 dias' : 'Campanhas: sem dados ainda'} · Situação: ${c.inad ? '<span style="color:var(--warn)">mensalidade em atraso</span>' : REAL ? 'sem atraso registrado' : 'mensalidade em dia'}</div>
       <div style="margin-top:10px"><button class="sec" data-act="abrir-cli" data-v="${c.id}">Abrir área do cliente</button></div>
     </div>`; }).join('');
   const urgentes = [
@@ -576,12 +578,12 @@ function vJornal() {
   </div>
   <div class="kpis">
     <div class="card kpi"><span>Clientes ativos</span><b>${ativos().length}</b></div>
-    <div class="card kpi"><span>Investimento em mídia (período)</span><b>${REAL ? '—' : BRL(invTotal)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Investimento em mídia (${REAL ? '7 dias' : 'período'})</span><b>${invTotal == null ? '—' : BRL(invTotal)}</b>${invTotal == null ? semFonte : ''}</div>
     <div class="card kpi"><span>Receita prevista</span><b>${BRL(f.prevista)}</b></div>
     <div class="card kpi"><span>Receita recebida</span><b>${REAL ? '—' : BRL(f.recebida)}</b>${semFonte}</div>
     <div class="card kpi"><span>Pagamentos pendentes</span><b>${BRL(f.pendente)}</b></div>
     <div class="card kpi"><span>Campanhas ativas</span><b>${REAL ? '—' : ativos().length * 3}</b>${semFonte}</div>
-    <div class="card kpi"><span>Leads no período</span><b>${REAL ? '—' : NUM(leads)}</b>${semFonte}</div>
+    <div class="card kpi"><span>Leads ${REAL ? 'em 7 dias' : 'no período'}</span><b>${leads == null ? '—' : NUM(leads)}</b>${leads == null ? semFonte : ''}</div>
     <div class="card kpi"><span>Tarefas pendentes</span><b>${pend}</b></div>
   </div>
   <div><div class="sec-title" style="margin-bottom:10px"><h3>Saúde dos clientes</h3><span class="muted">Ordenado por urgência</span></div>
@@ -793,7 +795,7 @@ function vCliente() {
     <div style="flex:1;min-width:220px"><div style="font-size:18px;font-weight:600">${esc(c.nome)}</div><div class="muted">${esc(c.seg)} · ${esc(c.cidade)}${REAL ? '' : ' · <span class="demo" style="color:#d3deec;border-color:#d3deec">logo demonstrativa</span>'}</div></div>
     <div class="row">
       <label style="color:#d3deec">Período <select data-chg="periodo">${[['hoje','Hoje'],['ontem','Ontem'],['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']].map(([v,t]) => `<option value="${v}" ${S.periodo===v?'selected':''}>${t}</option>`).join('')}</select></label>
-      <label style="color:#d3deec">Campanha <select data-chg="campanha"><option value="todas" ${S.campanha==='todas'?'selected':''}>Todas</option>${REAL ? '' : OBJETIVOS.map(o => `<optgroup label="${esc(o.nome)}">${CAMPANHAS.map((n, i) => CAMP_OBJ[i] !== o.id ? '' : `<option value="${i}" ${S.campanha===String(i)?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label style="color:#d3deec">Campanha <select data-chg="campanha"><option value="todas" ${S.campanha==='todas'?'selected':''}>Todas</option>${REAL ? CAMPANHAS_REAIS.opcoes(c) : OBJETIVOS.map(o => `<optgroup label="${esc(o.nome)}">${CAMPANHAS.map((n, i) => CAMP_OBJ[i] !== o.id ? '' : `<option value="${i}" ${S.campanha===String(i)?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
     </div>
   </div>
   <div class="tabs" role="tablist">${abas.map(([id, t]) => `<button role="tab" aria-selected="${aba===id}" class="${aba===id?'on':''}" data-act="aba" data-v="${id}">${t}</button>`).join('')}</div>
@@ -1320,7 +1322,7 @@ const SUG_CLIENTE = [['Campanhas','Como estão minhas campanhas?'],['Leads','Com
 function chatAtual() { const k = S.perfil + '|' + (S.area === 'cliente' ? S.cli : 'lb'); return S.chats[k] = S.chats[k] || []; }
 function renderChat() {
   const ch = $('#chat'), chat = chatAtual();
-  ch.innerHTML = chat.length ? chat.map(m => `<div class="bub ${m.de==='eu'?'me':'zi'}">${esc(m.t)}</div>`).join('') : `<div class="muted">Faça uma pergunta ou escolha uma sugestão.${REAL ? '' : ' As respostas são simuladas.'}</div>`;
+  ch.innerHTML = chat.length ? chat.map(m => `<div class="bub ${m.de==='eu'?'me':'zi'}">${m.ia ? `<div class="zi-tag">${esc(m.ia)}</div>` : ''}${esc(m.t)}</div>`).join('') : `<div class="muted">Faça uma pergunta ou escolha uma sugestão.${REAL ? '' : ' As respostas são simuladas.'}</div>`;
   ch.scrollTop = ch.scrollHeight;
 }
 function fechar() { $('#modal').innerHTML = ''; }
@@ -1484,6 +1486,7 @@ if (!window.LB_CONFIG) render();
 </script>
 <script src="../assets/supabase.js"></script>
 <script src="../nuvem.js"></script>
+<script src="../campanhas.js"></script>
 <script src="../fundo.js"></script>
 </body>
 </html>
