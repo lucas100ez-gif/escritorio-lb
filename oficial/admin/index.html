@@ -316,7 +316,7 @@ const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k
 // Com Supabase configurado o painel trabalha só com dados reais: o que ainda não tem fonte aparece como "sem dados", nunca estimado.
 const REAL = !!window.LB_CONFIG;
 // Números reais das campanhas: campanhas.js troca estas funções. null = sem dados ainda.
-const CAMPANHAS_REAIS = {opcoes: () => '', jornal: () => null, total: () => null, saude: () => null, avisar: () => ''};
+const CAMPANHAS_REAIS = {opcoes: () => '', jornal: () => null, total: () => null, saude: () => null, avisar: () => '', calendario: () => '', mesAtual: () => '30'};
 // Os trechos entre demo:inicio e demo:fim são fictícios e montar-site.mjs os esvazia no site publicado.
 // ===== Dados demonstrativos (fictícios) =====
 const CLIENTES = [];
@@ -814,10 +814,11 @@ function vCliente() {
     <div class="mono">${esc(c.nome.split(' ').slice(0,2).map(p => p[0]).join('').toUpperCase())}</div>
     <div style="flex:1;min-width:220px"><div style="font-size:18px;font-weight:600">${esc(c.nome)}</div><div class="muted">${esc(c.seg)} · ${esc(c.cidade)}${REAL ? '' : ' · <span class="demo" style="color:#d3deec;border-color:#d3deec">logo demonstrativa</span>'}</div></div>
     <div class="row">
-      <label style="color:#d3deec">Período <select data-chg="periodo">${[['hoje','Hoje'],['ontem','Ontem'],['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']].map(([v,t]) => `<option value="${v}" ${S.periodo===v?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label style="color:#d3deec">Período <select data-chg="periodo">${[['hoje','Hoje'],['ontem','Ontem'],['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias'],...(REAL ? [['personalizado','Personalizado']] : [])].map(([v,t]) => `<option value="${v}" ${S.periodo===v || v==='personalizado' && S.periodo.includes('_')?'selected':''}>${t}</option>`).join('')}</select></label>
       <label style="color:#d3deec">Campanha <select data-chg="campanha"><option value="todas" ${S.campanha==='todas'?'selected':''}>Todas</option>${REAL ? CAMPANHAS_REAIS.opcoes(c) : OBJETIVOS.map(o => `<optgroup label="${esc(o.nome)}">${CAMPANHAS.map((n, i) => CAMP_OBJ[i] !== o.id ? '' : `<option value="${i}" ${S.campanha===String(i)?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
     </div>
   </div>
+  ${REAL && S.periodo.includes('_') ? CAMPANHAS_REAIS.calendario() : ''}
   <div class="tabs" role="tablist">${abas.map(([id, t]) => `<button role="tab" aria-selected="${aba===id}" class="${aba===id?'on':''}" data-act="aba" data-v="${id}">${t}</button>`).join('')}</div>
   ${corpo}`;
 }
@@ -1459,7 +1460,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const c = e.target.dataset.chg; if (!c) return;
   if (c === 'filtro-status') { S.filtroStatus = e.target.value; save(); const l = $('#lista-clientes'); if (l) l.innerHTML = listaClientes(); }
-  if (c === 'periodo') { S.periodo = e.target.value; save(); render(); }
+  if (c === 'periodo') { S.periodo = e.target.value === 'personalizado' ? CAMPANHAS_REAIS.mesAtual() : e.target.value; save(); render(); }
   if (c === 'campanha') { S.campanha = e.target.value; save(); render(); }
   if (c === 'mover') { const o = S.opps.find(x => x.id === e.target.dataset.id); if (o) o.etapa = e.target.value; save(); render(); }
   if (c === 'feita') { const t = S.tarefas.find(x => x.id === e.target.dataset.id); if (t) t.feita = e.target.checked; save(); render(); }

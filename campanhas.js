@@ -11,6 +11,10 @@
   };
   const SITUACAO = {ACTIVE: ['ok', 'Ativa'], PAUSED: ['neu', 'Pausada'], CAMPAIGN_PAUSED: ['neu', 'Pausada'], ADSET_PAUSED: ['neu', 'Pausada'], IN_PROCESS: ['warn', 'Em processamento'], PENDING_REVIEW: ['warn', 'Em análise'], WITH_ISSUES: ['bad', 'Com problema'], DISAPPROVED: ['bad', 'Reprovado'], ARCHIVED: ['neu', 'Arquivada'], DELETED: ['neu', 'Excluída']};
   const pilula = s => { const [k, t] = SITUACAO[s] || ['neu', 'Sem informação']; return `<span class="pill ${k}">${t}</span>`; };
+  // Em um ano inteiro são dezenas de campanhas: aparecem as de maior investimento, e a aba Campanhas mostra todas.
+  const nomes = cs => cs.slice(0, 6).map(q => esc(q.nome)).join(', ') + (cs.length > 6 ? ` <span class="muted">e mais ${cs.length - 6}</span>` : '');
+  // O orçamento é sempre o do mês atual, mesmo com um período antigo na tela.
+  const nomeDoMes = () => new Date().toLocaleDateString('pt-BR', {month: 'long'});
   const cartao = (t, txt) => `<div class="card"><h3>${t}</h3><div class="muted">${txt}</div></div>`;
 
   // ===== Busca, com uma cópia na memória que morre junto com a sessão =====
@@ -150,7 +154,7 @@
   function vOrcamento(c, d) {
     const falta = c.orc ? c.orc - d.mes.inv : null, usado = c.orc ? d.mes.inv / c.orc * 100 : 0, porDia = d.campanhas.reduce((s, q) => s + (q.orc?.dia || 0), 0), v = d.conta?.verba;
     const linha = (t, valor, nota = '', cor = '') => `<div class="kpi"><span>${t}</span><b style="${cor ? `color:var(--${cor})` : ''}">${valor}</b>${nota ? `<span class="muted">${nota}</span>` : ''}</div>`;
-    return `<div class="card" style="margin-top:14px"><h3>Orçamento dos anúncios</h3><div class="kpis">
+    return `<div class="card" style="margin-top:14px"><h3>Orçamento dos anúncios em ${nomeDoMes()}</h3><div class="kpis">
       ${linha('Verba disponível agora', v == null ? '—' : BRL(v), v == null ? 'a Meta não informa nesta conta' : d.conta.origem === 'saldo' ? 'saldo na conta da Meta' : 'até o limite de gastos da conta', verbaBaixa(v) ? 'bad' : '')}
       ${linha('Orçamento do mês', c.orc ? BRL(c.orc) : '—', c.orc ? '' : 'não definido no cadastro')}
       ${linha('Já gasto no mês', BRL(d.mes.inv), c.orc ? PCT(usado) + ' do orçamento' : '')}
@@ -180,14 +184,14 @@
     const porDia = d.dias.map(q => sel ? q.inv[sel.id] || 0 : Object.values(q.inv).reduce((s, v) => s + v, 0));
     const tot = d.campanhas.reduce((s, q) => s + q.atual.inv, 0);
     const al = alertasDeOrcamento(c, d), cri = detalhe('criativos', c, sel?.id || ''), mal = ruins(cri.d);
-    return rodape(d, x) + (al.length ? caixa('bad', 'Atenção ao orçamento', al) : '') + pedidoDeVerba(c, d)
+    return rodape(d, x) + (al.length ? caixa('bad', `Atenção ao orçamento de ${nomeDoMes()}`, al) : '') + pedidoDeVerba(c, d)
       + (mal.length ? caixa('bad', mal.length === 1 ? '1 anúncio com desempenho ruim' : mal.length + ' anúncios com desempenho ruim', mal.map(q => `<b>${esc(q.nome)}</b> (${esc(q.campanha)}): ${esc(q.saude.obs[0])}`), '<div style="margin-top:8px"><button class="sec" data-act="aba" data-v="criativos">Ver a saúde dos anúncios</button></div>') : '') + `<div class="kpis">
       ${k('Investimento', m.inv, a.inv, 'neutro', BRL)}${k('Alcance único', m.alc, a.alc, 'sobe', NUM)}${k('Mensagens', m.msg, a.msg, 'sobe', NUM)}
       ${k('Leads', m.leads, a.leads, 'sobe', NUM)}${k(nomeCusto, custoDe(alvo, 'atual'), custoDe(alvo, 'anterior'), 'desce', DEC, 'sem campanhas de leads com resultado')}${k('CTR do link', ctr(m), ctr(a), 'sobe', PCT, 'sem impressões no período')}
     </div>${vOrcamento(c, d)}
     <div class="card" style="margin-top:14px;overflow-x:auto"><h3>Resultados por objetivo de campanha</h3>${!gs.length ? '<div class="muted">Nenhuma campanha com veiculação neste período.</div>' : `
       <table><thead><tr><th>Objetivo</th><th>Campanhas</th><th>Investimento</th><th>Resultado principal</th><th>Variação do resultado</th><th>Custo por resultado</th><th>Variação do custo</th></tr></thead><tbody>
-      ${gs.map(g => `<tr${sel && g.cs.includes(sel) ? ' style="background:var(--sel)"' : ''}><td><b>${TIPOS[g.tipo].nome}</b></td><td>${g.cs.map(q => esc(q.nome)).join(', ')}</td><td class="num">${BRL(g.atual.inv)}</td>
+      ${gs.map(g => `<tr${sel && g.cs.includes(sel) ? ' style="background:var(--sel)"' : ''}><td><b>${TIPOS[g.tipo].nome}</b></td><td>${nomes(g.cs)}</td><td class="num">${BRL(g.atual.inv)}</td>
         <td class="num">${g.atual.res == null ? 'Indisponível' : NUM(g.atual.res)} <span class="muted">${TIPOS[g.tipo].res}</span></td><td>${htmlVar(g.atual.res, g.anterior.res)}</td>
         <td class="num">${g.atual.custo == null ? '—' : DEC(g.atual.custo)}${TIPOS[g.tipo].porMil ? ' <span class="muted">por mil pessoas</span>' : ''}</td><td>${htmlVar(g.atual.custo, g.anterior.custo, 'desce')}</td></tr>`).join('')}
       <tr><td><b>Total</b></td><td class="muted">${d.campanhas.length} ${d.campanhas.length === 1 ? 'campanha' : 'campanhas'}</td><td class="num"><b>${BRL(tot)}</b></td><td class="muted" colspan="4">Resultados de objetivos diferentes não são somados.</td></tr>
