@@ -35,7 +35,7 @@
   async function carregarDados(admin) {
     const nada = Promise.resolve([]);
     const [cli, mens, reun, sol, tar, opp, ctr] = await Promise.all([
-      ler('clients', COLS_CLI), ler('financeiro_contratos', 'client_id,valor_mensal,dia_vencimento', 'client_id'),
+      ler('clients', COLS_CLI), ler('financeiro_contratos', admin ? 'client_id,valor_mensal,dia_vencimento' : 'client_id,dia_vencimento', 'client_id'),
       ler('agenda_eventos', 'id,client_id,inicio,pauta,status'), ler('solicitacoes', 'id,client_id,texto,status,criado_em', 'criado_em'),
       admin ? ler('agenda_tarefas', 'id,titulo,client_id,responsavel,prioridade,prazo,status,origem') : nada,
       admin ? ler('crm_oportunidades', 'id,titulo,nome_empresa,valor_potencial,estagio,criado_em', 'criado_em') : nada,

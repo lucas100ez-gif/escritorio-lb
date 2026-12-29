@@ -785,8 +785,9 @@ function vCliente() {
     const rs = S.reunioes.filter(r => r.cli === c.nome);
     corpo = `<div class="card"><h3>Reuniões</h3>${rs.length ? rs.map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="num">${dataBR(r.data)} às ${r.hora}</b><div class="muted">${esc(r.pauta)}</div></div>`).join('') : '<div class="muted">Nenhuma reunião agendada.</div>'}</div>`;
   } else if (aba === 'financeiro') {
-    corpo = `<div class="card"><h3>Sua mensalidade</h3><div class="kpi"><span>Valor mensal</span><b>${BRL(c.mens)}</b></div>${c.diaVenc ? `
-      <div style="margin-top:8px">Pagamento todo dia <b>${c.diaVenc}</b>. O próximo é ${diasParaPagar(c) < 2 ? emDias(diasParaPagar(c)) : emDias(diasParaPagar(c)).replace('em ', 'daqui a ')}.</div>` : ''}
+    // O valor da mensalidade é assunto da administração: aqui entra só o dia.
+    corpo = `<div class="card"><h3>Pagamento da mensalidade</h3><div class="kpi"><span>Dia do pagamento</span><b>${c.diaVenc ? 'Todo dia ' + c.diaVenc : 'Ainda não definido'}</b></div>${c.diaVenc ? `
+      <div style="margin-top:8px">O próximo é ${diasParaPagar(c) < 2 ? emDias(diasParaPagar(c)) : emDias(diasParaPagar(c)).replace('em ', 'daqui a ')}.</div>` : ''}
       <div style="margin-top:8px"><span class="pill ${c.inad ? 'warn' : REAL ? 'neu' : 'ok'}">${situacao(c)}</span></div>
       <div class="muted" style="margin-top:8px">Mostramos apenas os dados da sua conta.</div></div>`;
   } else if (aba === 'solicitacoes') {
