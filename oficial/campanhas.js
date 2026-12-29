@@ -79,11 +79,16 @@
   const VERBA = 'Verba dos anúncios: ';
   // A verba real na Meta manda; sem ela, vale o orçamento combinado para o mês.
   const restaDe = (c, d) => d.conta?.verba ?? (c.orc ? c.orc - d.mes.inv : null);
+  const linkWhats = (numero, acabou) => {
+    const h = new Date().getHours(), oi = h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite';
+    return `https://wa.me/${numero}?text=${encodeURIComponent(`Olá, ${oi}! Tudo bem? O nosso orçamento dos anúncios ${acabou ? 'acabou' : 'está acabando'}. Posso emitir um Pix para colocarmos mais?`)}`;
+  };
+  // A saudação segue a hora do clique, não a hora em que a tela abriu.
+  document.addEventListener('click', e => { const a = e.target.closest('[data-whats]'); if (a) a.href = linkWhats(a.dataset.whats, !!a.dataset.acabou); }, true);
   // Abre o WhatsApp com o texto pronto. Quem envia é a pessoa: nada sai sozinho daqui.
   function botaoWhats(c, resta, classe) {
     if (!c.whats) return `<button type="button" class="${classe === 'link' ? 'link' : 'sec'}" data-nuvem="acesso" data-v="${esc(c.id)}">Cadastrar o WhatsApp do cliente</button>`;
-    const texto = `Olá! Aqui é o Lucas Barros, da gestão de tráfego. O orçamento dos anúncios da ${c.nome} ${resta < 1 ? 'acabou' : `está acabando: restam ${BRL(resta).replace(/\s/g, ' ')}`}. Podemos colocar mais verba para os anúncios continuarem no ar?\n\nVocê pode responder por aqui ou pelo seu portal: ${new URL('../cliente/', location.href.split('#')[0]).href}`;
-    return `<a class="${classe}"${classe === 'link' ? '' : ' style="display:inline-block;background:var(--ok);color:var(--card);border-radius:8px;padding:8px 13px;text-decoration:none;font-weight:600"'} href="https://wa.me/${c.whats}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener noreferrer">Avisar pelo WhatsApp ↗</a>`;
+    return `<a class="${classe}"${classe === 'link' ? '' : ' style="display:inline-block;background:var(--ok);color:var(--card);border-radius:8px;padding:8px 13px;text-decoration:none;font-weight:600"'} href="${linkWhats(c.whats, resta < 1)}" data-whats="${c.whats}" data-acabou="${resta < 1 ? 1 : ''}" target="_blank" rel="noopener noreferrer">Avisar pelo WhatsApp ↗</a>`;
   }
   function pedidoDeVerba(c, d) {
     const resta = restaDe(c, d);
