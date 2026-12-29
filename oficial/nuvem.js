@@ -34,18 +34,18 @@
   async function carregarDados(admin) {
     const nada = Promise.resolve([]);
     const [cli, mens, reun, sol, tar, opp, ctr] = await Promise.all([
-      ler('clients', COLS_CLI), ler('financeiro_contratos', 'client_id,valor_mensal', 'client_id'),
+      ler('clients', COLS_CLI), ler('financeiro_contratos', 'client_id,valor_mensal,dia_vencimento', 'client_id'),
       ler('agenda_eventos', 'id,client_id,inicio,pauta,status'), ler('solicitacoes', 'id,client_id,texto,status,criado_em', 'criado_em'),
       admin ? ler('agenda_tarefas', 'id,titulo,client_id,responsavel,prioridade,prazo,status,origem') : nada,
       admin ? ler('crm_oportunidades', 'id,titulo,nome_empresa,valor_potencial,estagio,criado_em', 'criado_em') : nada,
       admin ? ler('contratos', 'id,client_id,numero,contratante,valor_mensal,inicio,fim,status,assinatura,criado_em,contratos_versoes(numero,dados,data_emissao,criado_em)', 'criado_em') : nada
     ]);
-    const valor = new Map(mens.map(m => [m.client_id, Number(m.valor_mensal)]));
+    const valor = new Map(mens.map(m => [m.client_id, Number(m.valor_mensal)])), dia = new Map(mens.map(m => [m.client_id, m.dia_vencimento]));
     porApp = new Map(); porBanco = new Map();
     S.clientes = cli.map(c => {
       const id = c.codigo || c.id, ref = {uuid: c.id, app: id, nome: c.nome};
       porApp.set(id, ref); porBanco.set(c.id, ref);
-      return {id, nome: c.nome, seg: c.segmento || '', cidade: c.cidade || '—', cor: /^#[0-9a-f]{3,8}$/i.test(c.cor) ? c.cor : '#467BB4', mens: valor.get(c.id) || 0, orc: Number(c.orcamento_midia), status: c.status === 'ativo' && !c.arquivado_em ? 'ativo' : 'inativo', inad: c.inadimplente};
+      return {id, nome: c.nome, seg: c.segmento || '', cidade: c.cidade || '—', cor: /^#[0-9a-f]{3,8}$/i.test(c.cor) ? c.cor : '#467BB4', mens: valor.get(c.id) || 0, orc: Number(c.orcamento_midia), diaVenc: dia.get(c.id) || undefined, status: c.status === 'ativo' && !c.arquivado_em ? 'ativo' : 'inativo', inad: c.inadimplente};
     });
     S.reunioes = reun.filter(r => r.status !== 'cancelado').map(r => ({id: r.id, data: r.inicio.slice(0, 10), hora: r.inicio.slice(11, 16), cli: nomeEmpresa(r.client_id), pauta: r.pauta || ''}));
     S.solic = sol.map(x => ({id: x.id, cli: porBanco.get(x.client_id)?.app, t: x.texto, st: x.status}));
@@ -66,7 +66,7 @@
         ok(await sb.from('clients').insert({...linha, id: uuid, codigo: c.id, status: 'ativo'}));
         const ref = {uuid, app: c.id, nome: c.nome}; porApp.set(c.id, ref); porBanco.set(uuid, ref);
       } else ok(await sb.from('clients').update({...linha, atualizado_em: agora()}).eq('id', idEmpresa(c.id)));
-      if (!antes || antes.mens !== c.mens) ok(await sb.from('financeiro_contratos').upsert({client_id: idEmpresa(c.id), valor_mensal: c.mens, atualizado_em: agora()}));
+      if (!antes || antes.mens !== c.mens || antes.diaVenc !== c.diaVenc) ok(await sb.from('financeiro_contratos').upsert({client_id: idEmpresa(c.id), valor_mensal: c.mens, dia_vencimento: c.diaVenc ?? null, atualizado_em: agora()}));
     },
     async reunioes(r, antes) {
       const l = {client_id: idPorNome(r.cli), inicio: `${r.data}T${r.hora}:00`, pauta: r.pauta};
@@ -264,10 +264,15 @@
         </div></div>`;
     };
     // A lista chega do banco depois de a janela abrir: o que já foi digitado não pode sumir no redesenho.
-    const campos = () => [...$('#modal').querySelectorAll('[data-nuvem-form=acesso] input')];
+    const campos = () => [...$('#modal').querySelectorAll('[data-nuvem-form] input')];
     const digitado = acesso.aviso ? [] : campos().map(x => x.value), foco = campos().indexOf(document.activeElement);
     abrirModal(`<div class="between"><b>${esc(c.nome)}</b><button class="sec" data-act="fechar">Fechar</button></div>
       <div class="muted">${esc(c.seg)} · ${esc(c.cidade)} · Mensalidade ${BRL(c.mens)} · ${c.status === 'ativo' ? 'Cliente ativo' : 'Cliente inativo'}</div>
+      <form data-nuvem-form="cadastro" style="display:grid;gap:10px">
+        <label>Dia do pagamento da mensalidade <input name="diaVenc" type="number" min="1" max="28" step="1" placeholder="1 a 28" value="${c.diaVenc || ''}"></label>
+        <label>Orçamento de mídia mensal (R$) <input name="orc" type="number" min="0" step="0.01" value="${c.orc || ''}"></label>
+        <div class="row"><button type="submit">Salvar cadastro</button></div>
+      </form>
       <h3 style="margin:6px 0 0">Gerenciar acesso ao portal</h3>
       <div class="muted">Cada pessoa entra com o próprio e-mail e senha e vê somente os dados desta empresa.</div>
       ${acesso.erro ? `<div class="banner" role="alert">${esc(acesso.erro)}</div>` : ''}${acesso.aviso ? `<div class="info" role="status">${esc(acesso.aviso)}</div>` : ''}
@@ -361,6 +366,19 @@
     if (!k) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const d = Object.fromEntries(new FormData(f).entries()), bt = f.querySelector('[type=submit]');
+    if (k === 'cadastro') {
+      const c = S.clientes.find(x => x.id === acesso.id), alvo = acesso;
+      c.diaVenc = Number(d.diaVenc) || undefined; c.orc = Number(d.orc) || 0;
+      bt.disabled = true; alvo.erro = alvo.aviso = ''; save();
+      fila.then(() => {
+        if (acesso !== alvo) return;
+        const s = S.clientes.find(x => x.id === alvo.id);
+        // Se o banco recusou, os dados foram lidos de novo e o valor antigo voltou.
+        if (s?.diaVenc === c.diaVenc && s?.orc === c.orc) alvo.aviso = 'Cadastro salvo.'; else alvo.erro = 'Não foi salvo. Confira os valores e tente de novo.';
+        render(); if ($('#fundo')) desenharAcesso();
+      });
+      return;
+    }
     const p = k === 'login' ? entrarComSenha(d.email, d.senha) : k === 'senha' ? salvarSenha(d) : chamarAcesso({acao: 'cadastrar', empresa: idEmpresa(acesso.id), nome: d.nome, email: d.email});
     bt.disabled = true;
     p.catch(falhou).finally(() => { bt.disabled = false; });
